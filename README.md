@@ -1,82 +1,85 @@
 # Nocta
 
-Boîtier d'effets DJ fait maison, inspiré du Pioneer RMX, qui pilote les effets de Serato DJ Pro en MIDI. Il se pose à côté d'un Pioneer DDJ-1000SRT et tourne entièrement sur un Raspberry Pi 5.
+A homemade DJ effects box, inspired by the Pioneer RMX, that drives the effects of Serato DJ Pro over MIDI. It sits next to a Pioneer DDJ-1000SRT and runs entirely on a Raspberry Pi 5.
 
-- 6 faders pour la profondeur des effets
-- 8 boutons lumineux : 6 ON FX, 2 LOOP
-- 2 encodeurs à poussoir : taille de boucle, nombre de temps des FX
-- un écran 7 pouces (affichage en cours de développement)
-- un boîtier en PLA imprimé, avec une plaque de dessus en aluminium 5052 de 1,6 mm
+- 6 faders for effect depth
+- 8 lit buttons: 6 FX ON, 2 LOOP
+- 2 push encoders: loop size and FX beat count
+- a 7-inch screen (display in progress)
+- a 3D-printed PLA enclosure with a 1.6 mm 5052 aluminium top plate
 
-Le Pi envoie le MIDI au Mac par le réseau (RTP-MIDI), donc aucun câble USB vers l'ordinateur.
+The Pi sends MIDI to the Mac over the network (RTP-MIDI), so there is no USB cable to the computer.
 
-## Contenu du dépôt
+## Repository layout
 
-| Dossier | Contenu |
+| Folder | Contents |
 | --- | --- |
-| `code/` | Script des commandes (`nocta_controls.py`), service systemd, script d'installation |
-| `hardware/impression-3d/` | Pièces du boîtier v8 en STL |
-| `hardware/impression-3d/outils/` | Gabarits de montage (fenêtre de l'écran, pliage de l'alu) |
-| `hardware/decoupe-alu/` | Plaque de dessus et joues en DXF, prêts pour SendCutSend (5052, 1,6 mm) |
-| `docs/` | Schéma de câblage des faders |
+| `code/` | Controls script (`nocta_controls.py`), systemd service, install script |
+| `hardware/impression-3d/` | v8 enclosure parts as STL |
+| `hardware/impression-3d/outils/` | Assembly jigs (screen window, aluminium bending) and the PLA test copy of the top plate |
+| `hardware/decoupe-alu/` | Top plate and side panels as DXF, ready for SendCutSend (5052, 1.6 mm) |
+| `docs/` | Fader wiring diagram |
 
-## Matériel
+## Hardware
 
-| Composant | Qté | Rôle |
+| Part | Qty | Role |
 | --- | --- | --- |
-| Raspberry Pi 5 | 1 | Cerveau, MIDI réseau, écran |
-| MCP3008 | 1 | Convertisseur 10 bits en SPI, lit les faders |
-| Fader linéaire B10K | 6 | Profondeur des effets |
-| MCP23017 (module) | 1 | Extension I2C (0x20) : boutons sur le port A, LED sur le port B |
-| ULN2803A | 1 | Commute les LED 12 V des boutons |
-| Bouton à LED 19 mm | 8 | ON FX ×6, LOOP ×2 |
-| Encodeur EC11 à poussoir | 2 | Boucle et temps des FX |
-| Écran 7 pouces HDMI tactile | 1 | Affichage |
+| Raspberry Pi 5 | 1 | Brain, network MIDI, screen |
+| MCP3008 | 1 | 10-bit SPI ADC, reads the faders |
+| B10K linear fader | 6 | Effect depth |
+| MCP23017 (module) | 1 | I2C expander (0x20): buttons on port A, LEDs on port B |
+| ULN2803A | 1 | Switches the 12 V button LEDs |
+| 19 mm LED push button | 8 | FX ON ×6, LOOP ×2 |
+| EC11 push encoder | 2 | Loop size and FX beats |
+| 7-inch HDMI touchscreen | 1 | Display |
 
-Visserie : M3 tête fraisée partout (M3 × 16 avec écrous pour le boîtier), M2.5 d'origine pour le Pi.
+Fasteners: M3 countersunk everywhere (M3 × 16 with nuts for the enclosure), stock M2.5 for the Pi.
 
-## Câblage
+## Wiring
 
-![Câblage des faders vers le MCP3008 et le Pi](docs/cablage_faders_mcp3008.png)
+![Fader wiring to the MCP3008 and the Pi](docs/cablage_faders_mcp3008.png)
 
-Alimentations sur la breadboard : 3,3 V pour les faders et les puces, 12 V pour les LED des boutons (via l'ULN2803A), 5 V à part. Masses communes. Rien d'autre que du 3,3 V sur les broches du Pi.
+Breadboard supplies: 3.3 V for the faders and chips, 12 V for the button LEDs (through the ULN2803A), 5 V on its own rail. All grounds are common. Nothing but 3.3 V ever touches a Pi pin.
 
-| Élément | Broches du Pi |
+| Part | Pi pins |
 | --- | --- |
 | MCP3008 (SPI0) | SCLK GPIO11, MISO GPIO9, MOSI GPIO10, CE0 GPIO8 |
 | MCP23017 (I2C1) | SDA GPIO2, SCL GPIO3 |
-| Encodeur gauche | A GPIO5, B GPIO6, poussoir GPIO13 |
-| Encodeur droit | A GPIO25, B GPIO26, poussoir GPIO27 |
+| Left encoder | A GPIO5, B GPIO6, push GPIO13 |
+| Right encoder | A GPIO25, B GPIO26, push GPIO27 |
 
-Faders vus de dessous : broche 1 = curseur (vers CH0 à CH5), broche 2 = +3,3 V, broche X = masse. Un fader qui monte à l'envers : inverser ses fils 1 et 2, ou `FADER_INVERT = True`.
+Faders seen from below: pin 1 = wiper (to CH0 to CH5), pin 2 = +3.3 V, pin X = ground. A fader that reads upside down: swap its wires 1 and 2, or set `FADER_INVERT = True`.
 
-## Messages MIDI (canal 1)
+## MIDI messages (channel 1)
 
-| Commande | Message |
+| Control | Message |
 | --- | --- |
-| Faders FX1-1 à FX2-3 | CC 20 à 25 |
-| Boutons ON FX | Notes 36 à 41 |
-| Boutons LOOP deck 1 / 2 | Notes 42 / 43 |
-| Encodeur gauche : tourner, enfoncé + tourner, clic | Notes 50-51, 52-53, 54 |
-| Encodeur droit : tourner, enfoncé + tourner, clic | Notes 60-61, 62-63, 64 |
+| Faders FX1-1 to FX2-3 | CC 20 to 25 |
+| FX ON buttons | Notes 36 to 41 |
+| LOOP buttons deck 1 / 2 | Notes 42 / 43 |
+| Left encoder: turn, push + turn, click | Notes 50-51, 52-53, 54 |
+| Right encoder: turn, push + turn, click | Notes 60-61, 62-63, 64 |
 
-À associer une fois dans le mapping MIDI de Serato.
+Map them once in Serato's MIDI mapping.
 
-## Installation
+## Install
 
-Sur le Pi (Raspberry Pi OS 64 bits) :
+On the Pi (Raspberry Pi OS 64-bit):
 
-1. `sudo raspi-config` : activer SPI et I2C, puis redémarrer.
-2. Installer [rtpmidid](https://github.com/davidmoreno/rtpmidid) (paquet .deb des releases), puis `sudo systemctl enable --now rtpmidid`.
-3. Dans `code/` : `./install.sh`. Le script crée `~/nocta` avec son venv et installe le service `nocta`.
-4. Vérifier : `i2cdetect -y 1` affiche `20`, `aconnect -l` montre le port Nocta relié à rtpmidid.
+1. `sudo raspi-config`: enable SPI and I2C, then reboot.
+2. Install [rtpmidid](https://github.com/davidmoreno/rtpmidid) (the .deb from the releases), then `sudo systemctl enable --now rtpmidid`.
+3. In `code/`: `./install.sh`. It creates `~/nocta` with its venv and installs the `nocta` service.
+4. Check: `i2cdetect -y 1` shows `20`, `aconnect -l` shows the Nocta port linked to rtpmidid.
 
-Sur le Mac : Configuration audio et MIDI, fenêtre Réseau, se connecter au Pi.
+On the Mac: Audio MIDI Setup, Network window, connect to the Pi.
 
-## Impression
+## Printing
 
-PLA, imprimé sur Bambu Lab X2D. La cale des faders (2,5 mm) rapproche les faders de la façade. Les trous des boutons sont à repercer à 26 mm pour que l'écrou serre sur l'aluminium seul.
+PLA, printed on a Bambu Lab X2D. The fader shim (2.5 mm) brings the faders closer to the top. The button holes in the PLA top are opened to 26 mm so the nut clamps on the aluminium alone.
 
-## Licence
+- `Nocta_renfort_boutons.stl` and `Nocta_renfort_loop_encodeurs.stl`: supports that sit on the floor and back up the two button rows from below. Print plate down, legs up.
+- `outils/Nocta_test_plaque_alu_1.6mm_PLA.stl`: a 1.6 mm PLA copy of the flat part of the aluminium top plate (same holes and slots, up to the screen), to check alignment before the metal arrives.
+
+## License
 
 [MIT](LICENSE)
