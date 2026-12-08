@@ -33,7 +33,13 @@ The Pi sends MIDI to the Mac over the network (RTP-MIDI), so there is no USB cab
 | EC11 push encoder | 2 | Loop size and FX beats |
 | 7-inch HDMI touchscreen | 1 | Display |
 
-Fasteners: M3 countersunk everywhere (M3 × 16 with nuts for the enclosure), stock M2.5 for the Pi.
+Fasteners: M3 screws and M3 hex nuts (5.5 mm across flats, 2.4 mm thick), no heat-set inserts. Stock M2.5 for the Pi.
+
+| Joint | Screw | Nut |
+| --- | --- | --- |
+| Side panels into the front piece (×6) | M3 × 10 countersunk | in the slot of each end rib, pushed in from below |
+| Floor into the front piece (×3) | M3 × 10 countersunk | in the slot of each hook, pushed in from the back |
+| Fader cradle (×6) | M3, length = cradle thickness + 5 mm at most | dropped into the hex pocket on top of the front piece, before the aluminium plate goes on |
 
 ## Wiring
 
@@ -75,9 +81,15 @@ On the Mac: Audio MIDI Setup, Network window, connect to the Pi.
 
 ## Printing
 
-PLA, printed on a Bambu Lab X2D. The fader shim (2.5 mm) brings the faders closer to the top. The button holes in the PLA top are opened to 26 mm so the nut clamps on the aluminium alone.
+PLA, printed on a Bambu Lab X2D. The front piece (`Nocta_facade_v9_avant.stl`) prints standing on its end, like v8, with no supports.
 
-- `Nocta_renfort_boutons.stl` and `Nocta_renfort_loop_encodeurs.stl`: supports that sit on the floor and back up the two button rows from below. Print plate down, legs up.
+- Under each 19 mm button (FX and LOOP) a 27 mm counterbore leaves 1.2 mm of plastic: the nut clamps the aluminium and that thin skin together, with thread to spare (M19 × 1, 9 mm of thread).
+- The fader cradle screws into six 9 mm bosses. An M3 nut sits in a hex pocket on top of each boss, under the aluminium plate.
+- `Nocta_entretoise_faders_2-5mm.stl` replaces the old shim: same 2.5 mm, round holes around the bosses. Print it flat.
+
+![Front piece seen from below](docs/Nocta_facade_v9_dessous.png)
+
+- `Nocta_renfort_boutons.stl` and `Nocta_renfort_loop_encodeurs.stl`: supports that sit on the floor and back up the two button rows from below, with 27 mm holes for the button nuts. Print plate down, legs up.
 - `outils/Nocta_test_plaque_alu_1.6mm_PLA.stl`: a 1.6 mm PLA copy of the flat part of the aluminium top plate (same holes and slots, up to the screen), to check alignment before the metal arrives.
 
 ## License
