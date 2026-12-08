@@ -1,0 +1,14 @@
+[Unit]
+Description=Nocta - commandes physiques vers MIDI reseau
+After=network-online.target rtpmidid.service
+Wants=rtpmidid.service
+
+[Service]
+User=pi
+ExecStart=/home/pi/nocta/venv/bin/python /home/pi/nocta/nocta_controls.py
+ExecStartPost=/bin/sh -c 'sleep 2; aconnect "Nocta" "rtpmidid:Network" || true'
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

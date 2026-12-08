@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pixel FX: lit les commandes physiques et envoie du MIDI a Serato (Mac) par le reseau.
+"""Nocta: lit les commandes physiques et envoie du MIDI a Serato (Mac) par le reseau.
 
 Materiel (v8, 6/12/2026)
   - 6 faders B10K  -> MCP3008 CH0..CH5 (SPI0, CE0)
@@ -16,7 +16,7 @@ Gestes
   - bouton LOOP                     : note "auto loop" du deck (et rien d'autre)
   - bouton ON FX                    : note "FX on" ; la LED suit l'etat local
 
-Sortie : port MIDI virtuel ALSA "PixelFX", relie au port reseau de rtpmidid (Mac : Configuration audio et MIDI > Reseau).
+Sortie : port MIDI virtuel ALSA "Nocta", relie au port reseau de rtpmidid (Mac : Configuration audio et MIDI > Reseau).
 Canal MIDI 1. Table complete : MIDI_MAP ci-dessous (a reprendre dans le mapping MIDI de Serato).
 """
 import time
@@ -53,7 +53,7 @@ IODIRA, IODIRB, GPPUA, GPIOA, OLATB = 0x00, 0x01, 0x0C, 0x12, 0x15
 
 class Midi:
     def __init__(self):
-        self.out = mido.open_output("PixelFX", virtual=True)
+        self.out = mido.open_output("Nocta", virtual=True)
         self.lock = threading.Lock()
 
     def note(self, n):
@@ -174,7 +174,7 @@ def main():
     faders = Faders(midi)
     io = ButtonsLeds(midi)
     encs = [PushEncoder(midi, 0, 5, 6, 13), PushEncoder(midi, 1, 25, 26, 27)]  # garde les references
-    print("Pixel FX pret : port MIDI 'PixelFX'")
+    print("Nocta pret : port MIDI 'Nocta'")
     try:
         while True:
             faders.poll()

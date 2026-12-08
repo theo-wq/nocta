@@ -1,4 +1,4 @@
-# PixelFX
+# Nocta
 
 Boîtier d'effets DJ fait maison, inspiré du Pioneer RMX, qui pilote les effets de Serato DJ Pro en MIDI. Il se pose à côté d'un Pioneer DDJ-1000SRT et tourne entièrement sur un Raspberry Pi 5.
 
@@ -14,7 +14,7 @@ Le Pi envoie le MIDI au Mac par le réseau (RTP-MIDI), donc aucun câble USB ver
 
 | Dossier | Contenu |
 | --- | --- |
-| `code/` | Script des commandes (`pixelfx_controls.py`), service systemd, script d'installation |
+| `code/` | Script des commandes (`nocta_controls.py`), service systemd, script d'installation |
 | `hardware/impression-3d/` | Pièces du boîtier v8 en STL |
 | `hardware/impression-3d/outils/` | Gabarits de montage (fenêtre de l'écran, pliage de l'alu) |
 | `hardware/decoupe-alu/` | Plaque de dessus et joues en DXF, prêts pour SendCutSend (5052, 1,6 mm) |
@@ -68,8 +68,8 @@ Sur le Pi (Raspberry Pi OS 64 bits) :
 
 1. `sudo raspi-config` : activer SPI et I2C, puis redémarrer.
 2. Installer [rtpmidid](https://github.com/davidmoreno/rtpmidid) (paquet .deb des releases), puis `sudo systemctl enable --now rtpmidid`.
-3. Dans `code/` : `./install.sh`. Le script crée `~/pixelfx` avec son venv et installe le service `pixelfx`.
-4. Vérifier : `i2cdetect -y 1` affiche `20`, `aconnect -l` montre le port PixelFX relié à rtpmidid.
+3. Dans `code/` : `./install.sh`. Le script crée `~/nocta` avec son venv et installe le service `nocta`.
+4. Vérifier : `i2cdetect -y 1` affiche `20`, `aconnect -l` montre le port Nocta relié à rtpmidid.
 
 Sur le Mac : Configuration audio et MIDI, fenêtre Réseau, se connecter au Pi.
 
