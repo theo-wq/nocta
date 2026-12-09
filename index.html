@@ -1,0 +1,994 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nocta · DIY DJ effects box</title><meta name="description" content="Nocta: a homemade RMX-style DJ effects box for Serato, built around a Raspberry Pi 5.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>:root{--ink:#14141c;--mute:#6b6b7b;--line:#e6e6ee;--acc:#7c5cff;--acc2:#22d3ee;--soft:#f6f5fb}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);font-size:16px;line-height:1.65;background:#fff}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+a{color:#5b3ff5;text-decoration:none}a:hover{text-decoration:underline}
+.hero{position:relative;background:#0b0b12;color:#fff;overflow:hidden;padding:110px 0 90px}
+.hero .glow{position:absolute;right:-220px;top:-60px;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle at 40% 40%,rgba(124,92,255,.55),rgba(34,211,238,.18) 45%,transparent 70%)}
+.hero .wrap{position:relative}.kick{font-size:12px;letter-spacing:.35em;text-transform:uppercase;color:#9d9db5}
+.hero h1{font-size:clamp(72px,14vw,150px);font-weight:800;letter-spacing:.04em;line-height:1;margin:18px 0 0}.hero h1 span{color:#8f74ff}
+.sub{font-size:clamp(18px,2.4vw,24px);font-weight:300;color:#d7d7e6;max-width:640px;margin:22px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}.chips span{border:1px solid rgba(255,255,255,.22);border-radius:99px;padding:6px 14px;font-size:13px;color:#e7e7f3;background:rgba(255,255,255,.04)}
+.cta{margin-top:34px;display:flex;gap:12px;flex-wrap:wrap}.btn{background:#7c5cff;color:#fff;padding:12px 22px;border-radius:10px;font-weight:600}.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.3)}.btn:hover{text-decoration:none;filter:brightness(1.1)}
+.by{margin-top:48px;color:#8d8da5;font-size:13px}
+.viewer{background:#f6f5fb;padding:70px 0;border-bottom:1px solid var(--line)}
+.frame{margin-top:20px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#121214;height:min(72vh,680px)}
+.frame iframe{width:100%;height:100%;border:0;display:block}.full{margin-top:10px;font-size:14px}
+.kicker{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--acc);font-weight:700}
+.layout{display:grid;grid-template-columns:230px 1fr;gap:56px;padding-top:60px;padding-bottom:80px}
+.toc{position:sticky;top:24px;align-self:start;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.toc a{color:var(--mute);padding:6px 10px;border-radius:8px}.toc a:hover{background:var(--soft);color:var(--ink);text-decoration:none}.toc a span{color:var(--acc);font-weight:700;margin-right:10px;font-size:12px}
+main{min-width:0}
+h2{font-size:32px;font-weight:700;letter-spacing:-.01em;margin:72px 0 16px;scroll-margin-top:20px}main h2:first-child{margin-top:0}
+h2 .num{display:block;font-size:12px;letter-spacing:.25em;color:var(--acc);font-weight:700;margin-bottom:6px}
+h2::after{content:"";display:block;width:56px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--acc),var(--acc2));margin-top:14px}
+h2.plain{margin:8px 0 8px}h2.plain::after{display:none}
+h3{font-size:19px;font-weight:650;margin:34px 0 10px}h3::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--acc);margin:0 10px 2px 0}
+figure{margin:20px 0 26px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
+figure img{max-width:100%;border-radius:8px}figcaption{font-size:12px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase;margin-top:10px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;margin:16px 0 24px;font-size:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+thead th{background:#16151f;color:#fff;font-weight:600;text-align:left;padding:10px 12px;font-size:13px}
+td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}tbody tr:nth-child(even) td{background:#faf9fe}td:first-child{font-weight:600}
+pre{background:#12111a;color:#e6e1ff;border-radius:12px;padding:16px 18px;font-size:13.5px;overflow-x:auto}code{font-family:'JetBrains Mono',monospace}
+ol{counter-reset:s;list-style:none;padding-left:0}ol>li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-bottom:1px dashed var(--line)}
+ol>li::before{content:counter(s);position:absolute;left:0;top:9px;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--acc),#a48bff);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+li p{margin:0}li.todo{list-style:none;margin-left:-22px;padding:8px 0 8px 32px;position:relative;border-bottom:1px solid var(--line)}li.todo input{display:none}
+li.todo::before{content:"";position:absolute;left:4px;top:12px;width:14px;height:14px;border:1.8px solid var(--acc);border-radius:4px}
+footer{background:#0b0b12;color:#9d9db5;padding:28px 0;font-size:14px}footer a{color:#c9bcff}
+@media (max-width:860px){.layout{grid-template-columns:1fr;gap:0}.toc{display:none}h2{font-size:26px}.frame{height:62vh}}
+</style></head><body>
+<header class="hero"><div class="glow"></div><div class="wrap">
+<div class="kick">Project documentation</div><h1>NOCTA<span>.</span></h1>
+<p class="sub">A homemade DJ effects box for Serato, built around a Raspberry Pi 5.</p>
+<div class="chips"><span>6 faders</span><span>8 lit buttons</span><span>2 encoders</span><span>7″ touchscreen</span><span>Network MIDI</span></div>
+<div class="cta"><a class="btn" href="#viewer">Explore in 3D</a><a class="btn ghost" href="https://github.com/theo-wq/nocta">GitHub</a></div>
+<div class="by">Théo Berget · December 2026</div></div></header>
+<section id="viewer" class="viewer"><div class="wrap"><div class="kicker">Interactive</div><h2 class="plain">The enclosure in 3D</h2>
+<p>Drag to rotate, pinch or scroll to zoom. Every part, the screen, the buttons and the aluminium plate are to scale.</p>
+<div class="frame"><iframe src="3d/" title="Nocta 3D enclosure" loading="lazy" allowfullscreen></iframe></div>
+<p class="full"><a href="3d/">Open the 3D view full screen →</a></p></div></section>
+<div class="layout wrap"><nav class="toc"><a href="#overview"><span>01</span>Overview</a><a href="#architecture"><span>02</span>Architecture</a><a href="#control-surface"><span>03</span>Control surface</a><a href="#components-and-datasheets"><span>04</span>Components and datasheets</a><a href="#power-and-breadboard-rails"><span>05</span>Power and breadboard rails</a><a href="#inside-the-enclosure"><span>06</span>Inside the enclosure</a><a href="#raspberry-pi-gpio"><span>07</span>Raspberry Pi GPIO</a><a href="#signal-wiring"><span>08</span>Signal wiring</a><a href="#mechanics"><span>09</span>Mechanics</a><a href="#software"><span>10</span>Software</a><a href="#assembly-order"><span>11</span>Assembly order</a><a href="#finish"><span>12</span>Finish</a><a href="#progress"><span>13</span>Progress</a></nav><main>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h2 id="overview"><span class="num">01</span>Overview</h2>
+<p>Nocta is a homemade DJ effects box, inspired by the Pioneer RMX, that
+sits next to a Pioneer DDJ-1000SRT and drives the effects of Serato DJ
+Pro over MIDI. Everything runs on one Raspberry Pi 5: no Arduino, no
+extra computer.</p>
+<p>The idea is hands on hardware instead of a touchscreen. Six faders
+set the effect depth, eight lit buttons switch the effects and fire the
+loops, and two push encoders change the loop size and the beat count.
+The 7-inch screen shows what matters during the mix, CDJ style.</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 26%"/>
+<col style="width: 73%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Topic</th>
+<th>Choice</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Brain</td>
+<td>Raspberry Pi 5, Raspberry Pi OS 64-bit</td>
+</tr>
+<tr class="even">
+<td>Link to Serato</td>
+<td>Network MIDI (RTP-MIDI through rtpmidid), port "Nocta", channel
+1</td>
+</tr>
+<tr class="odd">
+<td>Controls</td>
+<td>6 B10K faders, 8 × 19 mm LED buttons, 2 EC11 push encoders</td>
+</tr>
+<tr class="even">
+<td>Screen</td>
+<td>7-inch HDMI touchscreen</td>
+</tr>
+<tr class="odd">
+<td>Enclosure</td>
+<td>PLA printed on a Bambu Lab X2D (v8), 1.6 mm 5052 aluminium top plate
+cut by SendCutSend</td>
+</tr>
+<tr class="even">
+<td>Fasteners</td>
+<td>M3 screws with captive M3 hex nuts (no heat-set inserts in the front
+panel), stock M2.5 for the Pi</td>
+</tr>
+</tbody>
+</table></div>
+
+<ul>
+
+
+
+
+<li><p><a href="https://github.com/theo-wq/nocta">GitHub repo</a>: code,
+STL files and README</p></li>
+</ul>
+<p>Code, print files and cut files: <a href="https://github.com/theo-wq/nocta">github.com/theo-wq/nocta</a>,
+MIT licence.</p>
+<h2 id="architecture"><span class="num">02</span>Architecture</h2>
+<figure><img src="img/image1.png"/><figcaption>architecture · controls, breadboard, Pi 5, Serato and screen</figcaption></figure>
+
+<p>The controls reach the Pi by three paths: SPI for the faders, I2C for
+the buttons and their LEDs, direct GPIO for the encoders. The Pi sends
+only MIDI to the Mac; the Scarlett audio will only feed the screen.</p>
+<h2 id="control-surface"><span class="num">03</span>Control surface</h2>
+<figure><img src="img/image2.png"/><figcaption>top plate · flat pattern to scale, controls and MIDI map</figcaption></figure>
+
+<p>Everything on the top comes from one 1.6 mm aluminium plate cut by
+SendCutSend. The six FX buttons and the six faders share the same
+columns, deck 1 on the left (FX1) and deck 2 on the right (FX2). The
+LOOP buttons and the encoders sit 116 mm behind the FX row, just before
+the plate bends up to the screen.</p>
+<h2 id="components-and-datasheets"><span class="num">04</span>Components and datasheets</h2>
+<p>The Pi reads the faders through an MCP3008 on SPI, the buttons and
+their LEDs through an MCP23017 on I2C, and the encoders straight on its
+GPIO.</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 15%"/>
+<col style="width: 7%"/>
+<col style="width: 14%"/>
+<col style="width: 46%"/>
+<col style="width: 15%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Part</th>
+<th>Qty</th>
+<th>Job</th>
+<th>Specs to remember</th>
+<th>Datasheet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Raspberry Pi 5</td>
+<td>1</td>
+<td>Brain, network MIDI, screen</td>
+<td>3.3 V GPIO (never 5 V on a pin); enable SPI0 and I2C1 in
+raspi-config</td>
+<td><a href="https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-product-brief.pdf">Product
+brief</a></td>
+</tr>
+<tr class="even">
+<td>MCP3008</td>
+<td>1</td>
+<td>Reads the 6 faders</td>
+<td>10-bit ADC (0 to 1023), 8 channels, SPI, powered at 3.3 V</td>
+<td><a href="https://ww1.microchip.com/downloads/en/DeviceDoc/21295d.pdf">Microchip</a></td>
+</tr>
+<tr class="odd">
+<td>B10K fader</td>
+<td>6</td>
+<td>Effect depth</td>
+<td>10 kΩ linear pot; pin 1 = wiper, 2 = +3.3 V, X = ground; 3, 4 and Y
+unused</td>
+<td>No vendor datasheet</td>
+</tr>
+<tr class="even">
+<td>MCP23017</td>
+<td>1</td>
+<td>8 buttons + 8 LEDs</td>
+<td>16-bit I2C I/O expander at 0x20; port A = buttons with pull-ups,
+port B = LEDs</td>
+<td><a href="https://ww1.microchip.com/downloads/en/devicedoc/20001952c.pdf">Microchip</a></td>
+</tr>
+<tr class="odd">
+<td>ULN2803A</td>
+<td>1</td>
+<td>Lights the button LEDs</td>
+<td>8 Darlington sinks, switches the LED cathodes to ground</td>
+<td><a href="https://www.ti.com/lit/ds/symlink/uln2803a.pdf">Texas
+Instruments</a></td>
+</tr>
+<tr class="even">
+<td>FILN 19 mm LED button</td>
+<td>8</td>
+<td>FX ON ×6, LOOP ×2</td>
+<td>Momentary, NO / C contacts; LED 12 to 24 V, 20 mA; 3 mm panel max;
+nut 22 mm across flats, 25 mm across corners</td>
+<td>Vendor sheet (listing photo)</td>
+</tr>
+<tr class="odd">
+<td>EC11 push encoder</td>
+<td>2</td>
+<td>Loop size, FX beats</td>
+<td>A and B outputs + push switch, Pi internal pull-ups</td>
+<td>No vendor datasheet</td>
+</tr>
+<tr class="even">
+<td>7-inch HDMI touchscreen</td>
+<td>1</td>
+<td>Display</td>
+<td>HDMI + USB for touch; manual:
+7_inch_HDMI_touchscreen_monitor_user_manual.pdf</td>
+<td>Vendor manual</td>
+</tr>
+<tr class="odd">
+<td>100 nF capacitor</td>
+<td>1</td>
+<td>MCP3008 decoupling</td>
+<td>Between VDD and ground, as close to the chip as possible</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>The button LEDs are rated 12 to 24 V: they stay dark at 3.3 V or 5 V.
+They need a 12 V supply, switched by the ULN2803A. That 12 V source is
+still to be chosen.</p>
+<h2 id="power-and-breadboard-rails"><span class="num">05</span>Power and breadboard rails</h2>
+<p>Everything that touches a Pi pin runs at 3.3 V. The 12 V only feeds
+the button LEDs and only goes through the ULN2803A; the 5 V never
+reaches a GPIO pin.</p>
+<p>The breadboard carries three voltages, one per pair of rails, with a
+common ground. The MCP23017 sits on a module (PA and PB rows) at the top
+end of the board.</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 35%"/>
+<col style="width: 11%"/>
+<col style="width: 53%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Rails (left to right)</th>
+<th>Voltage</th>
+<th>Feeds</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Added rails, far left</td>
+<td>5 V</td>
+<td>Anything that needs 5 V, never a GPIO</td>
+</tr>
+<tr class="even">
+<td>Left rails of the breadboard</td>
+<td>12 V</td>
+<td>LED + of every button and pin 10 (COM) of the ULN2803A</td>
+</tr>
+<tr class="odd">
+<td>Right rails of the breadboard</td>
+<td>3.3 V</td>
+<td>Faders, MCP3008, MCP23017</td>
+</tr>
+</tbody>
+</table></div>
+<p>All three − rails are tied together and to a Pi ground. Before
+powering up, check with a multimeter that no wire bridges one + rail to
+another.</p>
+<h2 id="inside-the-enclosure"><span class="num">06</span>Inside the enclosure</h2>
+<h3 id="floor-plan">Floor plan</h3>
+<figure><img src="img/image3.png"/><figcaption>enclosure floor seen from above · to scale</figcaption></figure>
+
+<p>The current breadboard lies lengthwise, its rails running front to
+back, and takes 55 mm of width left of the Pi. Only 62 mm remain between
+its left edge and the Pi, so a 100 mm wide block does not fit there.</p>
+<p>The free zone right of the Pi (about 68 × 106 mm) takes a separate
+fader board: a half breadboard with the MCP3008 at its front end and one
+3.3 V + ground rail pair, rails front to back like part 1. It gets its
+six wires straight from the Pi (SPI, 3.3 V, ground), so part 1 keeps
+only the buttons, the LEDs and the 12 V side. Leave 10 to 15 mm between
+the Pi and the fader board for the micro-HDMI and USB-C plugs, or use
+angled adapters and run the HDMI cable over the board. One cable-tie
+anchor (two 3 mm posts) sits inside that zone: snip the posts if the
+board covers them.</p>
+<p>Dimensions come from the floor file (Nocta_fond_v8): check them with
+a ruler on the printed part before gluing anything.</p>
+<h3 id="breadboard-layout-and-wire-runs">Breadboard layout and wire
+runs</h3>
+<figure><img src="img/image4.png"/><figcaption>breadboard in two parts and wire bundles · top view</figcaption></figure>
+
+<p>Part 1 now carries the MCP23017 module and, right below it, the
+ULN2803A that it feeds (port B to its inputs); its front end is free.
+The fader board right of the Pi carries the MCP3008 at the end where the
+fader wires arrive, with a 100 nF capacitor from VDD to ground tight to
+the chip. VDD and VREF go to 3.3 V, never 5 V, because MISO goes
+straight into the Pi. The cable-tie anchors on the floor are the routing
+points for the bundles coming from the top plate.</p>
+<h3 id="encoder-wire-runs">Encoder wire runs</h3>
+<figure><img src="img/image5.png"/><figcaption>encoder wire runs to the Pi header · top view, to scale</figcaption></figure>
+
+<p>Lengths come from the floor and top-plate files, give or take 1 to 2
+cm: lay a spare wire along the route before cutting. On each encoder, C
+and one SW pin are bridged and a single wire goes to ground (pin 25 for
+the left one, pin 20 for the right one).</p>
+<h2 id="raspberry-pi-gpio"><span class="num">07</span>Raspberry Pi GPIO</h2>
+<figure><img src="img/image6.png"/><figcaption>Pi 5 40-pin header · pins in use</figcaption></figure>
+
+<p>Fifteen pins do the work: two for I2C, four for SPI, six for the
+encoders, plus 3.3 V and ground for the breadboard. Every signal pin is
+3.3 V only; the 5 V pins never touch a signal.</p>
+<h3 id="encoder-pins">Encoder pins</h3>
+<figure><img src="img/image7.png"/><figcaption>encoder wiring on the Pi header · every pin labelled</figcaption></figure>
+
+<p>Each encoder takes four wires: A, B, push and one ground. C and one
+SW pin are bridged on the encoder, so a single wire goes to GND. The
+side tabs are mechanical only. If an encoder turns the wrong way, swap A
+and B.</p>
+<h2 id="signal-wiring"><span class="num">08</span>Signal wiring</h2>
+<h3 id="faders-to-mcp3008">Faders to MCP3008</h3>
+<p>All six faders wire the same way, with +3.3 V and ground
+daisy-chained and +3.3 V always on the same side.</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 42%"/>
+<col style="width: 18%"/>
+<col style="width: 38%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Fader pin (seen from below)</th>
+<th>Wire</th>
+<th>Goes to</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1 (end of the row of 4)</td>
+<td>Violet-pink</td>
+<td>Signal: MCP3008 channel</td>
+</tr>
+<tr class="even">
+<td>2 (right next to it)</td>
+<td>Orange</td>
+<td>+3.3 V rail</td>
+</tr>
+<tr class="odd">
+<td>X (alone, at the other end)</td>
+<td>Grey</td>
+<td>Ground rail</td>
+</tr>
+<tr class="even">
+<td>3, 4 and Y</td>
+<td>None</td>
+<td>Nothing</td>
+</tr>
+</tbody>
+</table></div>
+<p>A fader stuck at 1023, or that reads upside down: swap its wires 1
+and 2, or set FADER_INVERT to True in the code.</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 15%"/>
+<col style="width: 15%"/>
+<col style="width: 48%"/>
+<col style="width: 20%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Fader</th>
+<th>Effect</th>
+<th>MCP3008 channel (pin)</th>
+<th>MIDI CC</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>FX1-1</td>
+<td>CH0 (1)</td>
+<td>20</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>FX1-2</td>
+<td>CH1 (2)</td>
+<td>21</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>FX1-3</td>
+<td>CH2 (3)</td>
+<td>22</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>FX2-1</td>
+<td>CH3 (4)</td>
+<td>23</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>FX2-2</td>
+<td>CH4 (5)</td>
+<td>24</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>FX2-3</td>
+<td>CH5 (6)</td>
+<td>25</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="mcp3008-to-the-pi-spi0">MCP3008 to the Pi (SPI0)</h3>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 44%"/>
+<col style="width: 55%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>MCP3008 pin</th>
+<th>Goes to</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>16 VDD, 15 VREF</td>
+<td>Pi +3.3 V (pin 1 or 17)</td>
+</tr>
+<tr class="even">
+<td>14 AGND, 9 DGND</td>
+<td>Pi ground</td>
+</tr>
+<tr class="odd">
+<td>13 CLK</td>
+<td>GPIO11, SCLK (pin 23)</td>
+</tr>
+<tr class="even">
+<td>12 DOUT</td>
+<td>GPIO9, MISO (pin 21)</td>
+</tr>
+<tr class="odd">
+<td>11 DIN</td>
+<td>GPIO10, MOSI (pin 19)</td>
+</tr>
+<tr class="even">
+<td>10 CS/SHDN</td>
+<td>GPIO8, CE0 (pin 24)</td>
+</tr>
+</tbody>
+</table></div>
+<p>A 100 nF capacitor goes between VDD and ground, right against the
+chip.</p>
+<h3 id="buttons-and-leds-mcp23017-uln2803a">Buttons and LEDs (MCP23017 +
+ULN2803A)</h3>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 32%"/>
+<col style="width: 67%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Link</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>MCP23017 to the Pi</td>
+<td>VDD (9) to +3.3 V, VSS (10) to ground, SCL (12) to GPIO3 (pin 5),
+SDA (13) to GPIO2 (pin 3), A0 A1 A2 (15 to 17) to ground for address
+0x20, RESET (18) to +3.3 V</td>
+</tr>
+<tr class="even">
+<td>Buttons</td>
+<td>C contact to ground, NO contact to GPA0 to GPA7 (pins 21 to 28),
+pull-ups enabled by the code</td>
+</tr>
+<tr class="odd">
+<td>Button order</td>
+<td>GPA0 to GPA5 = FX ON FX1-1 to FX2-3 (notes 36 to 41), GPA6 = LOOP
+deck 1 (note 42), GPA7 = LOOP deck 2 (note 43)</td>
+</tr>
+<tr class="even">
+<td>LEDs</td>
+<td>GPB0 to GPB7 (pins 1 to 8) to ULN2803A inputs 1 to 8; outputs 18 to
+11 to the − of each LED; LED + to +12 V</td>
+</tr>
+<tr class="odd">
+<td>ULN2803A</td>
+<td>Pin 9 to the common ground (Pi + 12 V supply), pin 10 COM to +12
+V</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ec11-encoders-direct-gpio">EC11 encoders (direct GPIO)</h3>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%"/>
+<col style="width: 20%"/>
+<col style="width: 20%"/>
+<col style="width: 20%"/>
+<col style="width: 12%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Encoder</th>
+<th>A</th>
+<th>B</th>
+<th>Push</th>
+<th>Common</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Left (deck 1, FX1)</td>
+<td>GPIO5 (pin 29)</td>
+<td>GPIO6 (pin 31)</td>
+<td>GPIO13 (pin 33)</td>
+<td>Ground</td>
+</tr>
+<tr class="even">
+<td>Right (deck 2, FX2)</td>
+<td>GPIO25 (pin 22)</td>
+<td>GPIO26 (pin 37)</td>
+<td>GPIO27 (pin 13)</td>
+<td>Ground</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="screen">Screen</h3>
+<p>HDMI to the Pi's micro-HDMI 0, USB to any Pi USB port for touch.</p>
+<h2 id="mechanics"><span class="num">09</span>Mechanics</h2>
+<p>The v8 enclosure is PLA, printed in parts screwed together with M3.
+The aluminium top plate covers the front panel and carries the
+buttons.</p>
+<figure><img src="img/image8.png"/><figcaption>side section to scale · lid profile, supports, screen and Pi</figcaption></figure>
+
+<p>Under the flat top there are 42.5 mm between the floor and the
+underside of the panel: that is the height of both button supports.
+Everything tall (Pi, breadboard, screen) lives at the back, under the
+slope.</p>
+<h3 id="parts">Parts</h3>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 17%"/>
+<col style="width: 38%"/>
+<col style="width: 18%"/>
+<col style="width: 25%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Part</th>
+<th>File</th>
+<th>Material</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Front panel v9</td>
+<td>Nocta_facade_v9_avant.stl</td>
+<td>PLA</td>
+<td>To print (v8 printed on 12/6)</td>
+</tr>
+<tr class="even">
+<td>Screen panel</td>
+<td>Nocta_test_facade_ecran_centre.stl</td>
+<td>PLA</td>
+<td>Tests v1 and v2 printed on 12/6</td>
+</tr>
+<tr class="odd">
+<td>Back panel v8</td>
+<td>Nocta_facade_v8_arriere.stl</td>
+<td>PLA</td>
+<td>Printing</td>
+</tr>
+<tr class="even">
+<td>Fader spacer 2.5 mm</td>
+<td>Nocta_entretoise_faders_2-5mm.stl</td>
+<td>PLA</td>
+<td>To print (replaces the shim)</td>
+</tr>
+<tr class="odd">
+<td>FX button support</td>
+<td>Nocta_renfort_boutons.stl</td>
+<td>PLA</td>
+<td>Loaded in the X2D (43 min, 14.6 g)</td>
+</tr>
+<tr class="even">
+<td>LOOP + encoder support</td>
+<td>Nocta_renfort_loop_encodeurs.stl</td>
+<td>PLA</td>
+<td>New, to print: 190 × 38 mm plate, 6 legs, 42.2 mm tall</td>
+</tr>
+<tr class="odd">
+<td>Top plate test copy</td>
+<td>outils/Nocta_test_plaque_alu_1.6mm_PLA.stl</td>
+<td>PLA</td>
+<td>New, to print: 1.6 mm, flat part only, to check alignment</td>
+</tr>
+<tr class="even">
+<td>Left and right side panels</td>
+<td>Nocta_joue_gauche_v8.stl, Nocta_joue_droite_v8.stl (or
+Nocta_joues_duo_v8.stl)</td>
+<td>PLA</td>
+<td>To print</td>
+</tr>
+<tr class="odd">
+<td>Floor</td>
+<td>Nocta_fond_v8.stl</td>
+<td>PLA</td>
+<td>To print</td>
+</tr>
+<tr class="even">
+<td>Screen brackets ×4</td>
+<td>Nocta_pattes_ecran_x4.stl</td>
+<td>PLA</td>
+<td>To print</td>
+</tr>
+<tr class="odd">
+<td>Back plug</td>
+<td>Nocta_bouchon_arriere.stl</td>
+<td>PLA</td>
+<td>To print</td>
+</tr>
+<tr class="even">
+<td>Top plate</td>
+<td>Nocta_SCS_plaque_dessus_5052_1.6mm.dxf</td>
+<td>5052 aluminium, 1.6 mm (SendCutSend)</td>
+<td>DXF ready</td>
+</tr>
+<tr class="odd">
+<td>Jigs</td>
+<td>Nocta_gabarit_fenetre_ecran_PLA.stl,
+Nocta_gabarit_pliage_alu.stl</td>
+<td>PLA</td>
+<td>Assembly tools</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="dimensions-that-matter">Dimensions that matter</h3>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 36%"/>
+<col style="width: 63%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Feature</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Front panel thickness</td>
+<td>2.75 mm</td>
+</tr>
+<tr class="even">
+<td>Fader slots</td>
+<td>6 slots of 4 × 53.5 mm; pitch 30, 30, 36, 30, 30 mm</td>
+</tr>
+<tr class="odd">
+<td>Fader cradle bosses</td>
+<td>6 bosses of 7 × 7 mm, 2 mm tall, Ø 3.2 hole</td>
+</tr>
+<tr class="even">
+<td>Fader spacer</td>
+<td>2.5 mm, round holes around the six 9 mm bosses; the cradle screws
+into M3 nuts held in hex pockets on top of the front panel, under the
+aluminium</td>
+</tr>
+<tr class="odd">
+<td>Button holes</td>
+<td>Ø 19.6 through, with a 27 mm counterbore underneath that leaves 1.2
+mm of plastic: the nut clamps the aluminium and that skin (2.8 mm for 9
+mm of thread)</td>
+</tr>
+<tr class="even">
+<td>Encoder holes</td>
+<td>Ø 18.4</td>
+</tr>
+<tr class="odd">
+<td>Aluminium plate</td>
+<td>8 holes Ø 19.2 (buttons) and 2 holes Ø 7.2 (encoders)</td>
+</tr>
+<tr class="even">
+<td>Floor to panel underside</td>
+<td>42.5 mm under the flat top</td>
+</tr>
+<tr class="odd">
+<td>Pi mounting</td>
+<td>58 × 48 mm hole pattern, Ø 6.5 pockets</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="fasteners">Fasteners</h3>
+<p>M3 countersunk Phillips (PH1) everywhere, except the Pi.</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 27%"/>
+<col style="width: 19%"/>
+<col style="width: 12%"/>
+<col style="width: 40%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Use</th>
+<th>Screw</th>
+<th>Qty</th>
+<th>Fixing</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Enclosure assembly</td>
+<td>M3 × 16</td>
+<td>16</td>
+<td>M3 nut + washer behind</td>
+</tr>
+<tr class="even">
+<td>Screen brackets</td>
+<td>M3 × 12</td>
+<td>4</td>
+<td>Into the plastic</td>
+</tr>
+<tr class="odd">
+<td>Fader cradle</td>
+<td>M3 × 6 and M3 × 8</td>
+<td>8 of each</td>
+<td>Into the bosses</td>
+</tr>
+<tr class="even">
+<td>LOOP + encoder support (optional)</td>
+<td>M3</td>
+<td>up to 5</td>
+<td>From the top through the 5 holes at the back edge of the panel, into
+the Ø 2.8 pilot holes</td>
+</tr>
+<tr class="odd">
+<td>Raspberry Pi</td>
+<td>M2.5 + stock standoffs</td>
+<td>4</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>The v9 front panel has no inserts: captive M3 nuts in the end ribs
+(side screws, M3 × 10 countersunk), in the floor hooks (M3 × 10
+countersunk) and under the aluminium for the fader cradle (screw length
+= cradle thickness + 5 mm at most). Elsewhere, the 4 mm holes meant for
+inserts still work: drill their bottom to 3.5 mm, then nut and washer
+behind. Two holes in the back panel go through 10 mm of plastic: M3 ×
+20, or a Ø 6 counterbore 4 mm deep to keep the M3 × 16.</p>
+<p>Open point: an M3 driven straight into the cradle bosses (Ø 3.2) and
+the screen panel (Ø 3.6) holds poorly. To decide: redrill to the right
+tapping size, or reprint those parts with proper pilot holes.</p>
+<h2 id="software"><span class="num">10</span>Software</h2>
+<p>One Python script, nocta_controls.py, reads the controls and sends
+MIDI to Serato over the network. It runs as a systemd service and
+restarts itself after a crash.</p>
+<h3 id="what-each-control-sends">What each control sends</h3>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 41%"/>
+<col style="width: 58%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Gesture</th>
+<th>MIDI message (channel 1)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Faders FX1-1 to FX2-3</td>
+<td>CC 20 to 25, value 0 to 127</td>
+</tr>
+<tr class="even">
+<td>FX ON buttons FX1-1 to FX2-3</td>
+<td>Notes 36 to 41; the LED toggles on every press</td>
+</tr>
+<tr class="odd">
+<td>LOOP button deck 1 / deck 2</td>
+<td>Note 42 / 43 (auto loop)</td>
+</tr>
+<tr class="even">
+<td>Turn the left / right encoder</td>
+<td>Notes 50-51 / 60-61: loop halved or doubled</td>
+</tr>
+<tr class="odd">
+<td>Push + turn the encoder</td>
+<td>Notes 52-53 / 62-63: FX unit beats down or up</td>
+</tr>
+<tr class="even">
+<td>Short click on the encoder</td>
+<td>Note 54 / 64, free (for example reloop)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Map these notes and CCs once in Serato's MIDI mapping.</p>
+<h3 id="script-structure">Script structure</h3>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 24%"/>
+<col style="width: 75%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Class</th>
+<th>Job</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Midi</td>
+<td>Opens the virtual MIDI port "Nocta" (mido) and sends notes and
+CCs</td>
+</tr>
+<tr class="even">
+<td>Faders</td>
+<td>Reads the 6 MCP3008 channels at 500 Hz, smooths them and only sends
+a CC on a real move</td>
+</tr>
+<tr class="odd">
+<td>ButtonsLeds</td>
+<td>Reads MCP23017 port A, debounces (25 ms), drives the LEDs on port
+B</td>
+</tr>
+<tr class="even">
+<td>PushEncoder</td>
+<td>Handles turn, push-and-turn and short click on the EC11s
+(gpiozero)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reading one MCP3008 channel, the heart of the fader code:</p>
+<pre><code>def read(self, ch):
+    r = self.spi.xfer2([1, (8 + ch) &lt;&lt; 4, 0])
+    return ((r[1] &amp; 3) &lt;&lt; 8) | r[2]</code></pre>
+<p>Settings at the top of the file: FADER_DEADBAND = 6 (noise ignored on
+0-1023), FADER_SMOOTH = 0.35 (smoothing), FADER_INVERT, POLL_S = 2 ms,
+DEBOUNCE_S = 25 ms, CLICK_MAX_S = 350 ms.</p>
+<h3 id="install-on-the-pi">Install on the Pi</h3>
+<ol type="1">
+<li><p>Raspberry Pi OS 64-bit, then sudo raspi-config to enable SPI and
+I2C, and reboot.</p></li>
+<li><p>Install rtpmidid (the .deb from davidmoreno/rtpmidid releases),
+then sudo systemctl enable --now rtpmidid.</p></li>
+<li><p>Run install.sh: it creates ~/nocta with a venv (mido,
+python-rtmidi, spidev, smbus2, gpiozero) and installs the nocta
+service.</p></li>
+<li><p>Check: i2cdetect -y 1 must show 20, aconnect -l must show the
+Nocta port linked to rtpmidid.</p></li>
+<li><p>On the Mac: Audio MIDI Setup, Network, connect to the Pi; then
+map the messages in Serato.</p></li>
+</ol>
+<h3 id="screen-coming-next">Screen (coming next)</h3>
+<p>The display is not coded yet. Planned sources:</p>
+<ul>
+<li><p>Ableton Link from Serato: BPM, beat and current phrase.</p></li>
+<li><p>Audio analysis: the DDJ's Master 2 output goes into the Focusrite
+Scarlett, plugged into the Pi over USB, for the waveform, VU meter and
+spectrum.</p></li>
+<li><p>Serato's history read on the Mac, for the current track
+title.</p></li>
+<li><p>Nocta's own state: active effects, loop size, fader
+positions.</p></li>
+</ul>
+<h2 id="assembly-order"><span class="num">11</span>Assembly order</h2>
+<p>Order matters: every bare part gets drilled and painted before any
+electronics go in.</p>
+<ol type="1">
+<li><p>Print the 1.6 mm PLA test copy of the top plate, lay it on the
+front panel and check that every button, encoder and fader slot lines
+up. Fix and reprint the panel now if anything is off, before the
+aluminium arrives.</p></li>
+<li><p>Print the v9 front panel, the fader spacer and both button
+supports (FX row and LOOP + encoder row) once the back panel is
+done.</p></li>
+<li><p>Print the side panels, the floor, the screen brackets and the
+back plug.</p></li>
+<li><p>Drill the bottom of the 4 mm holes to 3.5 mm (back panel, side
+panels). The v9 front panel needs no drilling.</p></li>
+<li><p>Finish the parts: sanding, primer, paint, clear coat (next
+section).</p></li>
+<li><p>Glue the aluminium plate onto the front panel, then fit both
+button supports underneath.</p></li>
+<li><p>Mount the buttons (nut tightened on the aluminium), the faders on
+their cradle with the spacer, the screen on its brackets, the Pi on its
+standoffs.</p></li>
+<li><p>Wire, test every control with the service stopped then restarted,
+and only then close the enclosure.</p></li>
+</ol>
+<p>Quick fader test before closing: every channel must sweep from 0 to
+1023 over the full travel, with no jump.</p>
+<h2 id="finish"><span class="num">12</span>Finish</h2>
+<p>The target look: an even matte black with no visible layer lines, and
+raw aluminium on top for contrast.</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 16%"/>
+<col style="width: 30%"/>
+<col style="width: 52%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Step</th>
+<th>Product</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1. Sanding</td>
+<td>220 then 400 grit</td>
+<td>Wet for the 400; remove layer lines without rounding the edges</td>
+</tr>
+<tr class="even">
+<td>2. Primer</td>
+<td>Grey filler primer</td>
+<td>2 thin coats, lightly resanded at 400 if lines show through</td>
+</tr>
+<tr class="odd">
+<td>3. Paint</td>
+<td>Montana MTN 94, matte black</td>
+<td>Thin coats from 20 to 25 cm, several passes rather than one thick
+coat</td>
+</tr>
+<tr class="even">
+<td>4. Clear coat</td>
+<td>Rust-Oleum 2X, Matte Clear</td>
+<td>A very light coat first, then 1 or 2 coats; wait 24 h before
+handling</td>
+</tr>
+<tr class="odd">
+<td>5. Gluing</td>
+<td>Glue around the edge of the aluminium plate</td>
+<td>Plate centred with the jig, held under weight until it sets</td>
+</tr>
+</tbody>
+</table></div>
+<p>Mask the fader slots and screw pockets before priming: one coat too
+many and the faders rub, the screws no longer fit. Glued surfaces
+(underside of the aluminium, back of the front panel) stay unvarnished
+so the glue grips.</p>
+<h2 id="progress"><span class="num">13</span>Progress</h2>
+<p>The front panel is printed, the back panel is printing, all fasteners
+and finishing products are bought, and the controls script is
+written.</p>
+<ul class="task-list">
+<li class="todo"><p><label><input type="checkbox"/>Print the PLA test copy of the
+top plate and check the alignment</label></p></li>
+<li class="todo"><p><label><input type="checkbox"/>Print the v9 front panel, the
+fader spacer and both button supports</label></p></li>
+<li class="todo"><p><label><input type="checkbox"/>Print the LOOP + encoder
+support</label></p></li>
+<li class="todo"><p><label><input type="checkbox"/>Print the side panels, floor,
+screen brackets and back plug</label></p></li>
+<li class="todo"><p><label><input type="checkbox"/>Settle the M3 fixing in the Ø 3.2
+cradle bosses and the Ø 3.6 screen panel</label></p></li>
+<li class="todo"><p><label><input type="checkbox"/>Choose the 12 V supply for the
+button LEDs</label></p></li>
+<li class="todo"><p><label><input type="checkbox"/>Drill, sand, paint, clear
+coat</label></p></li>
+<li class="todo"><p><label><input type="checkbox"/>Wire the faders and test the 6
+MCP3008 channels</label></p></li>
+<li class="todo"><p><label><input type="checkbox"/>Map the notes and CCs in
+Serato</label></p></li>
+<li class="todo"><p><label><input type="checkbox"/>Code the screen
+display</label></p></li>
+</ul>
+</main></div>
+<footer><div class="wrap">Nocta · MIT licence · <a href="https://github.com/theo-wq/nocta">github.com/theo-wq/nocta</a></div></footer>
+</body></html>
