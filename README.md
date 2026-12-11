@@ -6,7 +6,7 @@ A homemade DJ effects box, inspired by the Pioneer RMX, that drives the effects 
 - 8 lit buttons: 6 FX ON, 2 LOOP
 - 2 push encoders: loop size and FX beat count
 - a 7-inch screen (display in progress)
-- a 3D-printed PLA enclosure with a 1.6 mm 5052 aluminium top plate
+- a 3D-printed PLA enclosure designed in Fusion 360, with a 1.6 mm 5052 aluminium top plate
 
 The Pi sends MIDI to the Mac over the network (RTP-MIDI), so there is no USB cable to the computer.
 
@@ -15,10 +15,10 @@ The Pi sends MIDI to the Mac over the network (RTP-MIDI), so there is no USB cab
 | Folder | Contents |
 | --- | --- |
 | `code/` | Controls script (`nocta_controls.py`), systemd service, install script |
-| `hardware/impression-3d/` | v8 enclosure parts as STL |
+| `hardware/impression-3d/` | Enclosure parts as STL, ready to slice |
 | `hardware/impression-3d/outils/` | Assembly jigs (screen window, aluminium bending) and the PLA test copy of the top plate |
 | `hardware/decoupe-alu/` | Top plate and side panels as DXF, ready for SendCutSend (5052, 1.6 mm) |
-| `docs/` | Fader wiring diagram |
+| `docs/` | Wiring diagram, renders and sections of the enclosure (`docs/3d/`) |
 
 ## Hardware
 
@@ -39,7 +39,9 @@ Fasteners: M3 screws and M3 hex nuts (5.5 mm across flats, 2.4 mm thick), no hea
 | --- | --- | --- |
 | Side panels into the front piece (×6) | M3 × 10 countersunk | in the slot of each end rib, pushed in from below |
 | Floor into the front piece (×3) | M3 × 10 countersunk | in the slot of each hook, pushed in from the back |
-| Fader cradle (×6) | M3, length = cradle thickness + 5 mm at most | dropped into the hex pocket on top of the front piece, before the aluminium plate goes on |
+| Fader cradle (×6) | M2.5, from below into the 2.2 mm holes | optional, in the hex pocket on top of the front piece, before the aluminium plate goes on |
+| Rear piece to front piece (×5) | M3 × 16 countersunk, from the top | under the ledge of the rear piece, with a washer |
+| Screen tabs (×4) | M3 × 6 self-tapping into a 2.5 mm pilot hole | none |
 
 ## Wiring
 
@@ -79,19 +81,71 @@ On the Pi (Raspberry Pi OS 64-bit):
 
 On the Mac: Audio MIDI Setup, Network window, connect to the Pi.
 
-## Printing
+## 3D design and printing
 
-PLA, printed on a Bambu Lab X2D. The front piece (`Nocta_facade_v10_avant.stl`) prints standing on its end, like v8, 0.20 mm, tree supports on the plate only, outer walls 120 mm/s and inner walls 180 mm/s so the tall part does not shake (about 7 h 30, 220 g).
+![Nocta enclosure, all printed parts assembled](docs/3d/nocta_assembly.png)
 
-- Under each 19 mm button (FX and LOOP) a recess leaves 1.2 mm of plastic: the nut clamps the aluminium and that thin skin together (M19 x 1, 9 mm of thread).
-- The fader pad is built in: the existing cradle (unchanged) bears directly on it, at the right height, with no separate spacer. M2.5 screws go up from the cradle into 2.2 mm holes; an optional M2.5 nut sits in a hex pocket on top, under the aluminium plate.
-- Legs under both button rows rest on the floor: the old button and LOOP/encoder supports are no longer needed.
-- Rear joint: drill the 5 insert holes of the printed rear piece through at 3.4 mm, put an M3 nut and washer under its ledge, and screw M3 x 16 countersunk from the top before laying the aluminium plate.
-- Side panels and floor: M3 nuts slide into slots in the end ribs and floor hooks, M3 x 10 countersunk.
+The whole enclosure was designed in **Fusion 360**: one parametric model holds the printed parts, the aluminium top plate and side panels, and the real components (faders, buttons, encoders, screen, Pi) in place, so every hole and pocket is placed against the part it receives. Each printed part is exported as an STL, sliced in Bambu Studio and printed in PLA on a Bambu Lab X2D.
+
+### Workflow
+
+![From Fusion 360 to the assembled box](docs/3d/nocta_workflow.png)
+
+### The parts
+
+![Exploded view of the enclosure](docs/3d/nocta_exploded.png)
+
+The box is six printed parts held together by M3 screws and nuts, plus small accessories. The aluminium plate (1.6 mm 5052, cut by SendCutSend) lies on top and carries the controls.
+
+![Every printed part](docs/3d/nocta_parts.png)
+
+| Part | File | Size (mm) | Role |
+| --- | --- | --- | --- |
+| Front piece v10 | `Nocta_facade_v10_avant.stl` | 50 x 176 x 211 | Buttons, faders, fader pad, legs, nut traps |
+| Rear piece | `Nocta_facade_v8_arriere.stl` | 112 x 155 x 211 | Sloped screen frame, rear ports |
+| Floor v9 | `Nocta_fond_v9.stl` | 210 x 252 x 9 | Base for the Pi and the breadboards |
+| Side panels (x2) | `Nocta_joue_gauche_v8.stl`, `Nocta_joue_droite_v8.stl` | 231 x 112 x 12 | Close the sides, under the aluminium cheeks |
+| Screen bezel | `Nocta_facade_ecran.stl` | 170 x 109 x 6 | Holds the 7-inch glass |
+| Screen tabs (x4) | `Nocta_pattes_ecran_x4.stl` | 26 x 12 x 3 each | Clamp the screen; M3 slot with 6 mm of adjustment |
+| Rear cap | `Nocta_bouchon_arriere.stl` | 26 x 26 x 5 | Closes the cable hole |
+
+### Print orientation and settings
+
+![Print orientation on the plate](docs/3d/nocta_print_plate.png)
+
+| Part | Orientation | Layer | Supports | Notes |
+| --- | --- | --- | --- | --- |
+| Front piece v10 | Standing on its end, 211 mm tall | 0.22 mm | Tree (slim), everywhere | Outer walls 100 mm/s, inner 150 mm/s; speed and acceleration drop from 80 mm up to 150 mm/s and 6000 mm/s² at the top so the tall part does not shake. About 6 h 40, 209 g |
+| Rear piece | Standing upright | 0.20 mm | Tree | |
+| Floor v9 | Flat | 0.24 mm | None | Fast profile |
+| Side panels | On their edge, diagonal on the plate | 0.20 mm | As needed | Diagonal to fit the 231 mm length |
+| Screen tabs, bezel, cap | Flat | 0.20 mm | None | |
+
+### Details that make the assembly work
+
+![Sections through the front piece](docs/3d/nocta_sections.png)
+
+- **Button recess.** Under each 19 mm button (FX and LOOP) a 27 mm recess leaves only 1.2 mm of plastic, so the M19 x 1 nut clamps the aluminium and that skin with enough thread left.
+- **Built-in fader pad.** The existing fader cradle bears directly on a pad moulded into the front piece, at the right height, with no separate spacer. M2.5 screws go up from the cradle into 2.2 mm holes; an optional M2.5 nut sits in a hex pocket on top, under the aluminium.
+- **Legs.** Diamond-shaped legs under both button rows rest on the floor, so pressing a button never flexes the top. They replace the separate supports of v8 and v9.
+- **Nut traps, no inserts.** Every joint uses an M3 nut slid into a printed hex pocket: side panels into the end ribs, floor into the hooks. No heat-set inserts.
+- **Rear joint.** The 5 holes of the rear piece's ledge are drilled through at 3.4 mm; an M3 x 16 countersunk screw goes in from the top, with a nut and washer under the ledge, before the aluminium plate is laid.
 
 ![Front piece seen from below](docs/Nocta_facade_v10_dessous.png)
 
-- `outils/Nocta_test_plaque_alu_1.6mm_PLA.stl`: a 1.6 mm PLA copy of the flat part of the aluminium top plate (same holes and slots, up to the screen), to check alignment before the metal arrives.
+### Versions of the front piece
+
+| Version | What changed |
+| --- | --- |
+| v8 | First complete box: heat-set inserts, separate supports under the buttons |
+| v9 | Counterbores under the buttons, M3 nut pockets instead of inserts, separate fader spacer |
+| v10 | Thinner skin under the buttons, fader pad built in (no spacer), legs instead of supports, nut traps for the rear joint |
+
+### Tools
+
+- `outils/Nocta_test_plaque_alu_1.6mm_PLA.stl`: a 1.6 mm PLA copy of the flat part of the aluminium top plate, to check alignment before the metal arrives.
+- `outils/Nocta_gabarit_fenetre_ecran_PLA.stl`: the screen part of the plate in PLA, to test-fit the screen.
+- `outils/Nocta_gabarit_pliage_alu.stl`: bending jig for the aluminium.
 
 ## License
 
