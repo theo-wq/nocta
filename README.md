@@ -1,37 +1,63 @@
 # Nocta
 
-A homemade DJ effects box, inspired by the Pioneer RMX, that drives the effects of Serato DJ Pro over MIDI. It sits next to a Pioneer DDJ-1000SRT and runs entirely on a Raspberry Pi 5.
+A homemade DJ effects unit, inspired by the Pioneer RMX, that plays Serato DJ Pro's effects, loops and drum rolls from real faders and buttons. It sits next to a Pioneer DDJ-1000SRT, runs on a Raspberry Pi 5 and has its own 7-inch screen.
 
-- 6 faders for effect depth
-- 8 lit buttons: 6 FX ON, 2 LOOP
-- 2 push encoders: loop size and FX beat count
-- a 7-inch screen (display in progress)
-- a 3D-printed PLA enclosure designed in Fusion 360, with a 1.6 mm 5052 aluminium top plate
+**Current version: V1 "Dusk" (complete, played live).** V2 is on the way, with custom-made PCBs and refined controls (see [Versions](#versions)).
 
-The Pi sends MIDI to the Mac over the network (RTP-MIDI), so there is no USB cable to the computer.
+![How Nocta talks to Serato](docs/diagrams/nocta_signal_chain.svg)
+
+## What it does
+
+![Control layout, deck 1 and deck 2](docs/diagrams/nocta_controls.svg)
+
+Each half of the box drives one deck:
+
+| Control | What it does |
+| --- | --- |
+| Encoder, turn | Loop size (halve / double) |
+| Encoder, push + turn | Beat length of the deck's effects; the 3 FX LEDs blink while held |
+| LOOP button | Starts and stops the loop; its LED blinks on the beat while the loop runs |
+| FX1, FX2, FX3 buttons | Effect on / off; only the LED of that effect changes, and it follows Serato's real state |
+| Faders FX1, FX2 | Effect depth |
+| Fader ROLL | Beat-synced drum roll |
+
+The screen shows, for each deck, the track, artist, BPM, key (Camelot), loop size, effect levels and roll, with the master tempo, beat and phrase in the middle.
+
+## How it works
+
+1. **The Pi reads the controls.** A Python service on the Raspberry Pi 5 reads the faders (MCP3008 over SPI), the buttons (MCP23017 over I2C) and the encoders (GPIO) about 500 times a second. Faders are oversampled, smoothed and calibrated end to end, so they give 128 stable steps with no jitter.
+2. **It sends OSC to the Mac** over a direct Ethernet link.
+3. **Open Stage Control turns OSC into MIDI.** A small custom module (`code/mac/nocta-module.js`) forwards each message to a virtual MIDI port that Serato listens to, on **channel 16**, so Nocta never collides with the DDJ-1000SRT.
+4. **Serato answers.** Its MIDI output (effect and loop state) goes back through the module to the Pi, which lights the right LEDs.
+5. **A tempo bridge keeps everything on the beat.** `code/mac/tempo_bridge.py` reads the DDJ in parallel with Serato, plus Serato's logs and metadata, to know which track plays on which deck, its BPM and key. It sends tempo and beat to the Pi (the LOOP LED blinks in time) and track info to the screen.
+
+The physical wiring order does not have to match the logical order: a JSON map, written once by a calibration tool, tells the Pi which fader, button and LED is which. Nothing needs rewiring.
 
 ## Repository layout
 
 | Folder | Contents |
 | --- | --- |
-| `code/` | Controls script (`nocta_controls.py`), systemd service, install script |
+| `code/` | Raspberry Pi side: controls script, systemd service, install script |
+| `code/mac/` | Mac side: Open Stage Control module, tempo bridge, launcher |
 | `hardware/impression-3d/` | Enclosure parts as STL, ready to slice |
 | `hardware/impression-3d/outils/` | Assembly jigs (screen window, aluminium bending) and the PLA test copy of the top plate |
 | `hardware/decoupe-alu/` | Top plate and side panels as DXF, ready for SendCutSend (5052, 1.6 mm) |
-| `docs/` | Wiring diagram, renders and sections of the enclosure (`docs/3d/`) |
+| `docs/` | Diagrams, wiring, renders and sections of the enclosure |
 
 ## Hardware
 
+![Hardware blocks around the Raspberry Pi 5](docs/diagrams/nocta_hardware.svg)
+
 | Part | Qty | Role |
 | --- | --- | --- |
-| Raspberry Pi 5 | 1 | Brain, network MIDI, screen |
+| Raspberry Pi 5 | 1 | Brain: reads the controls, drives the LEDs and the screen |
 | MCP3008 | 1 | 10-bit SPI ADC, reads the faders |
-| B10K linear fader | 6 | Effect depth |
+| B10K linear fader | 6 | FX1 and FX2 depth, drum roll (×2 decks) |
 | MCP23017 (module) | 1 | I2C expander (0x20): buttons on port A, LEDs on port B |
 | ULN2803A | 1 | Switches the 12 V button LEDs |
 | 19 mm LED push button | 8 | FX ON ×6, LOOP ×2 |
 | EC11 push encoder | 2 | Loop size and FX beats |
-| 7-inch HDMI touchscreen | 1 | Display |
+| 7-inch HDMI touchscreen | 1 | Live deck info |
 
 Fasteners: M3 screws and M3 hex nuts (5.5 mm across flats, 2.4 mm thick), no heat-set inserts. Stock M2.5 for the Pi.
 
@@ -47,7 +73,7 @@ Fasteners: M3 screws and M3 hex nuts (5.5 mm across flats, 2.4 mm thick), no hea
 
 ![Fader wiring to the MCP3008 and the Pi](docs/cablage_faders_mcp3008.png)
 
-Breadboard supplies: 3.3 V for the faders and chips, 12 V for the button LEDs (through the ULN2803A), 5 V on its own rail. All grounds are common. Nothing but 3.3 V ever touches a Pi pin.
+Supplies: 3.3 V for the faders and chips, 12 V for the button LEDs (through the ULN2803A), 5 V on its own rail. All grounds are common. Nothing but 3.3 V ever touches a Pi pin.
 
 | Part | Pi pins |
 | --- | --- |
@@ -56,30 +82,32 @@ Breadboard supplies: 3.3 V for the faders and chips, 12 V for the button LEDs (t
 | Left encoder | A GPIO5, B GPIO6, push GPIO13 |
 | Right encoder | A GPIO25, B GPIO26, push GPIO27 |
 
-Faders seen from below: pin 1 = wiper (to CH0 to CH5), pin 2 = +3.3 V, pin X = ground. A fader that reads upside down: swap its wires 1 and 2, or set `FADER_INVERT = True`.
+Faders seen from below: pin 1 = wiper (to CH0 to CH5), pin 2 = +3.3 V, pin X = ground. A fader that reads upside down is fixed in the wiring map, not with a soldering iron.
 
-## MIDI messages (channel 1)
+> **V1 note.** In this first version everything is wired on a breadboard: it was the fastest way to test, swap and fix parts while the design was moving. V2 replaces the breadboard with custom-made PCBs, so every control plugs in with a connector and the wiring becomes clean and solid.
 
-| Control | Message |
-| --- | --- |
-| Faders FX1-1 to FX2-3 | CC 20 to 25 |
-| FX ON buttons | Notes 36 to 41 |
-| LOOP buttons deck 1 / 2 | Notes 42 / 43 |
-| Left encoder: turn, push + turn, click | Notes 50-51, 52-53, 54 |
-| Right encoder: turn, push + turn, click | Notes 60-61, 62-63, 64 |
+![From breadboard wiring in V1 to custom PCBs in V2](docs/diagrams/nocta_breadboard_to_pcb.svg)
 
-Map them once in Serato's MIDI mapping.
+## MIDI
+
+Everything Nocta sends is on **MIDI channel 16**. The DDJ-1000SRT uses only one note on that channel, which Nocta leaves alone, so the two controllers never trigger each other. The mapping is loaded once in Serato as a MIDI preset (Setup > MIDI).
 
 ## Install
 
 On the Pi (Raspberry Pi OS 64-bit):
 
 1. `sudo raspi-config`: enable SPI and I2C, then reboot.
-2. Install [rtpmidid](https://github.com/davidmoreno/rtpmidid) (the .deb from the releases), then `sudo systemctl enable --now rtpmidid`.
-3. In `code/`: `./install.sh`. It creates `~/nocta` with its venv and installs the `nocta` service.
-4. Check: `i2cdetect -y 1` shows `20`, `aconnect -l` shows the Nocta port linked to rtpmidid.
+2. In `code/`: `./install.sh`. It creates `~/nocta` with its venv and installs the `nocta` service, which starts at boot.
+3. Check: `i2cdetect -y 1` shows `20`, and `systemctl is-active nocta` says `active`.
 
-On the Mac: Audio MIDI Setup, Network window, connect to the Pi.
+On the Mac:
+
+1. Install Open Stage Control.
+2. Run `code/mac/start_nocta.command`: it starts Open Stage Control in the background with the Nocta module and a virtual MIDI port, and restarts it at every login.
+3. Start the tempo bridge: `python3 code/mac/tempo_bridge.py`.
+4. In Serato, load the Nocta MIDI preset.
+
+The Pi and the Mac talk over a direct Ethernet cable (Pi at 10.0.0.2).
 
 ## 3D design and printing
 
@@ -146,6 +174,16 @@ The box is six printed parts held together by M3 screws and nuts, plus small acc
 - `outils/Nocta_test_plaque_alu_1.6mm_PLA.stl`: a 1.6 mm PLA copy of the flat part of the aluminium top plate, to check alignment before the metal arrives.
 - `outils/Nocta_gabarit_fenetre_ecran_PLA.stl`: the screen part of the plate in PLA, to test-fit the screen.
 - `outils/Nocta_gabarit_pliage_alu.stl`: bending jig for the aluminium.
+
+## Versions
+
+![Prototypes, V1 Dusk, V2](docs/diagrams/nocta_roadmap.svg)
+
+| Version | Status | What it is |
+| --- | --- | --- |
+| Prototypes | Done | Front piece v8 to v10: inserts replaced by nut traps, built-in fader pad, legs under the buttons |
+| **V1 "Dusk"** | **Complete, played live** | Pi 5 + Mac bridge, beat-synced LEDs and drum rolls, live screen, breadboard wiring |
+| V2 | In progress | Custom-made PCBs instead of the breadboard, refined controls and more improvements |
 
 ## License
 
