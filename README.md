@@ -2,7 +2,7 @@
 
 A homemade DJ effects unit, inspired by the Pioneer RMX, that plays Serato DJ Pro's effects, loops and drum rolls from real faders and buttons. It sits next to a Pioneer DDJ-1000SRT, runs on a Raspberry Pi 5 and has its own 7-inch screen.
 
-**Current version: V1 "Dusk" (complete, played live).** V2 is on the way, with custom-made PCBs and refined controls (see [Versions](#versions)).
+**Current version: V1 "Dusk" (complete, played live).** V2 is on the way, with custom-made PCBs, a knob front panel and a redesigned enclosure (see [Versions](#versions)).
 
 ![How Nocta talks to Serato](docs/diagrams/nocta_signal_chain.svg)
 
@@ -183,7 +183,7 @@ The box is six printed parts held together by M3 screws and nuts, plus small acc
 | --- | --- | --- |
 | Prototypes | Done | Front piece v8 to v10: inserts replaced by nut traps, built-in fader pad, legs under the buttons |
 | **V1 "Dusk"** | **Complete, played live** | Pi 5 + Mac bridge, beat-synced LEDs and drum rolls, live screen, breadboard wiring |
-| V2 | In progress | Custom-made PCBs instead of the breadboard, refined controls and more improvements |
+| V2 | In progress | Custom-made PCBs instead of the breadboard, a knob front panel, a redesigned enclosure |
 
 ## License
 
