@@ -1,26 +1,5 @@
 #!/usr/bin/env python3
-"""Nocta : diagnostic complet du materiel, composant par composant.
-
-Teste dans l'ordre :
-  1. systeme   : SPI / I2C actives, libs Python, alim du Pi (sous-tension)
-  2. mcp3008   : presence du chip sur SPI0 CE0, lecture des 8 voies, bruit
-  3. faders    : les 6 faders un par un (bonne voie, sens, course complete, bruit, voies croisees)
-  4. mcp23017  : scan I2C, presence a 0x20, ecriture/relecture d'un registre
-  5. boutons   : boutons coinces au repos, puis appui sur chacun des 8 (bon GPA, rebonds)
-  6. leds      : chaque LED allumee seule (ULN2803 + 12 V)
-  7. encodeurs : rotation (sens, crans), poussoir, broches A/B si rien ne bouge
-  8. midi      : mido/rtmidi, port virtuel, rtpmidid lance et visible
-
-Usage (sur le Pi, depuis le venv Nocta) :
-  ~/nocta/venv/bin/python nocta_test.py            # tout, en interactif
-  ~/nocta/venv/bin/python nocta_test.py --auto     # seulement les tests sans manip
-  ~/nocta/venv/bin/python nocta_test.py --only faders,leds
-  ~/nocta/venv/bin/python nocta_test.py --live     # vue en direct des 8 voies ADC + port A
-
-Pendant un test interactif : Entree ou 's' = passer ce test.
-Le service nocta est arrete pendant le test (il bloque les GPIO) puis relance a la fin.
-Rapport ecrit dans ~/nocta_test_rapport.txt
-"""
+"""Nocta : diagnostic complet du materiel, composant par composant."""
 import argparse
 import os
 import select
@@ -30,7 +9,7 @@ import subprocess
 import sys
 import time
 
-# ------------------------------------------------------------------ cablage (identique a nocta.py)
+# cablage (identique a nocta.py)
 SPI_BUS, SPI_DEV = 0, 0
 MCP23017_ADDR = 0x20
 IODIRA, IODIRB, GPPUA, GPPUB, GPIOA, OLATB = 0x00, 0x01, 0x0C, 0x0D, 0x12, 0x15
@@ -56,7 +35,7 @@ results = []
 AUTO = False
 
 
-# ------------------------------------------------------------------ outils
+# outils
 def report(comp, status, detail="", hint=""):
     results.append((comp, status, detail, hint))
     c = COLORS.get(status, "")
@@ -102,7 +81,7 @@ def run(cmd):
         return 1, str(e)
 
 
-# ------------------------------------------------------------------ 1. systeme
+# 1. systeme
 def test_systeme():
     title("1. Systeme")
     rc, model = run("tr -d '\\0' < /proc/device-tree/model")
@@ -146,7 +125,7 @@ def test_systeme():
                 pass
 
 
-# ------------------------------------------------------------------ 2-3. MCP3008 + faders
+# 2-3. MCP3008 + faders
 class Adc:
     def __init__(self):
         import spidev
@@ -264,7 +243,7 @@ def test_faders(adc):
         report(comp, status, ", ".join(notes), "\n".join(hints))
 
 
-# ------------------------------------------------------------------ 4-6. MCP23017, boutons, LEDs
+# 4-6. MCP23017, boutons, LEDs
 MCP_HINT = ("module MCP23017 : VCC au 3,3 V, GND, SDA -> GPIO2, SCL -> GPIO3,\n"
             "A0/A1/A2 a la masse (adresse 0x20) et RESET au 3,3 V (sinon le chip reste muet).")
 
@@ -409,7 +388,7 @@ def test_leds(bus):
         bus.write_byte_data(MCP23017_ADDR, OLATB, 0x00)
 
 
-# ------------------------------------------------------------------ 7. encodeurs
+# 7. encodeurs
 def test_encodeurs():
     title("7. Encodeurs EC11")
     try:
@@ -492,7 +471,7 @@ def test_encodeurs():
             btn.close()
 
 
-# ------------------------------------------------------------------ 8. MIDI
+# 8. MIDI
 def test_midi():
     title("8. MIDI reseau")
     try:
@@ -511,7 +490,7 @@ def test_midi():
            "rtpmidid ne tourne pas, ou alsa-utils manquant")
 
 
-# ------------------------------------------------------------------ vue live
+# vue live
 def live():
     adc, bus = None, None
     try:
@@ -542,7 +521,7 @@ def live():
         print()
 
 
-# ------------------------------------------------------------------ main
+# main
 def main():
     global AUTO
     p = argparse.ArgumentParser(description="Diagnostic materiel Nocta")

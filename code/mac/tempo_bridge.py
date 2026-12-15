@@ -1,9 +1,4 @@
-"""Nocta : pont Mac -> Pi (sans Ableton Link : le SYNC de Serato reste normal).
-- Ecoute la DDJ-1000SRT en parallele de Serato (faders de tempo, PLAY, SYNC, volumes) pour connaitre le BPM reel.
-- Lit le journal de Serato (~/Music/_Serato_/Logs) pour savoir quel morceau est sur quel deck et lequel joue.
-- Lit le BPM, la tonalite, le titre dans ~/Music/_Serato_/Metadata.
-- Cale le tempo Ableton Link sur le dernier morceau lance (si le tempo actuel n'est pas deja compatible), pour que LINK/SYNC dans Serato garde le bon tempo.
-- Envoie au Pi le tempo et le temps (/nocta/link) et a l'ecran les infos des morceaux (/ui/...)."""
+"""Nocta : pont Mac -> Pi (sans Ableton Link : le SYNC de Serato reste normal)."""
 import asyncio, glob, html, os, re, socket, struct, time
 import threading
 try:
@@ -280,9 +275,7 @@ def deck_bpm(st, ddj, d, depth=0):
 
 
 class SeratoOCR:
-    """Lit le BPM affiche par Serato sur chaque platine (texte a l'ecran, OCR Vision de macOS).
-    C'est exactement ce que Serato affiche : pitch, SYNC, demi-tempo, fichiers locaux compris.
-    Demande l'autorisation 'Enregistrement de l'ecran' une seule fois."""
+    """Lit le BPM affiche par Serato sur chaque platine (texte a l'ecran, OCR Vision de macOS)."""
 
     def __init__(self):
         self.bpm = [None, None]
@@ -371,8 +364,7 @@ class SeratoOCR:
 
 
 def parse_bpm(items):
-    """items : (texte, x, y, w, h) normalises (y depuis le bas). Le BPM de la platine est le plus gros
-    nombre de chaque moitie ; sa decimale (.6) est souvent un petit texte colle a droite."""
+    """items : (texte, x, y, w, h) normalises (y depuis le bas). Le BPM de la platine est le plus gros"""
     out = [None, None]
     for d in (0, 1):
         half = [it for it in items if (it[1] + it[3] / 2 < 0.5) == (d == 0)]

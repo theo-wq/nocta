@@ -1,26 +1,5 @@
 #!/usr/bin/env python3
-"""Nocta : commandes physiques du Pi -> Open Stage Control (Mac) -> Serato.
-
-Le Pi envoie tout en OSC au Mac (10.0.0.1:8080). Le module nocta-module.js
-d'Open Stage Control transforme ces messages en MIDI vers Serato (port "serato")
-et renvoie au Pi l'etat des LEDs que Serato publie.
-
-Commandes
-  Boutons FX (6)        : FX ON / OFF. Seule la LED de cet effet change (elle suit l'etat de Serato).
-  Faders 1, 2, 4, 5     : niveau des FX 1 et 2 de chaque deck.
-  Faders 3 et 6         : DRUM ROLL du deck (fader en bas = coupe ;
-                          plus haut = plus rapide et plus fort, cale sur le BPM).
-  Encodeur, tourner     : choisit la taille de boucle (affichee a l'ecran).
-                          Si la boucle tourne deja, la taille change en direct.
-  Encodeur, appuyer + tourner : beats de l'unite FX.
-  Encodeur, clic court  : revient a 4 temps.
-  Bouton LOOP           : entre dans la boucle a la taille choisie / sort de la boucle.
-                          La LED LOOP clignote sur le temps (Link) tant que la boucle tourne.
-  Encodeur enfonce      : les 3 LEDs FX du deck clignotent (mode beats).
-
-Cablage reel (ordre des boutons, des LEDs, des faders, calibrage) : nocta_map.json,
-cree par nocta_live.py. Rien a recabler.
-"""
+"""Nocta : commandes physiques du Pi -> Open Stage Control (Mac) -> Serato."""
 import json
 import os
 import socket
@@ -28,15 +7,14 @@ import struct
 import threading
 import time
 
-# ------------------------------------------------------------------ reseau
+# reseau
 MAC = ("10.0.0.1", 8080)        # Open Stage Control
 LISTEN_PORT = 9000              # retour LEDs depuis le Mac
 
-# ------------------------------------------------------------------ MIDI (identique a l'ancienne session -> mapping Serato inchange)
+# MIDI
 CH = 16                                         # canal principal
 FX_ON = [(16, 40), (16, 41), (16, 42), (16, 43), (16, 44), (16, 45)]   # (canal, note) FX1-1..FX2-3
-# Tout Nocta sort sur le canal 16 : la DDJ-1000SRT utilise les canaux 1 a 7 (decks, FX, mixer),
-# et sur le 16 seulement la note 9. Aucune note ou CC de Nocta ne peut donc etre confondu avec la DDJ.
+# tout sur le canal 16 pour ne pas croiser la DDJ
 FADER_CC = [20, 21, 22, 23, 24, 25]             # niveaux FX (canal 16)
 ROLL_FADERS = {2: 0, 5: 1}                      # fader 3 -> deck 1, fader 6 -> deck 2
 LOOP_LABELS = ["1/4", "1/2", "1", "2", "4", "8", "16", "32"]
@@ -47,7 +25,7 @@ ROLL_NOTE = [100, 101]                          # declenche le sample du sampler
 ROLL_VOL_CC = [30, 31]                          # volume du slot sampler (a mapper dans Serato)
 DEFAULT_LOOP = 4                                # index dans LOOP_LABELS -> 4 temps
 
-# ------------------------------------------------------------------ reglages
+# reglages
 FADER_OVERSAMPLE = 8      # lectures par voie et par tour : moyenne sans le min et le max
 FADER_SMOOTH_MIN = 0.12   # lissage au repos (petit = stable) ...
 FADER_SMOOTH_SPEED = 40   # ... et plus le fader bouge vite, plus le filtre suit vite (pas de retard)
@@ -66,7 +44,7 @@ MCP23017_ADDR = 0x20
 IODIRA, IODIRB, GPPUA, GPIOA, OLATB = 0x00, 0x01, 0x0C, 0x12, 0x15
 LED_LOOP = [6, 7]          # index logiques des boutons/LEDs LOOP (deck 1, deck 2)
 
-# ------------------------------------------------------------------ cablage reel (nocta_map.json)
+# cablage reel (nocta_map.json)
 MAP_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "nocta_map.json")
 HW_MAP = {
     "fader_ch": [0, 1, 2, 3, 4, 5],              # fader logique i -> voie MCP3008
@@ -84,7 +62,7 @@ except Exception as e:
     print("nocta_map.json illisible, cablage par defaut :", e)
 
 
-# ------------------------------------------------------------------ OSC minimal (pas de dependance)
+# OSC
 def _pad(b):
     return b + b"\0" * (4 - len(b) % 4)
 

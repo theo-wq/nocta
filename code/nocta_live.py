@@ -1,22 +1,5 @@
 #!/usr/bin/env python3
-"""Nocta live : tout le materiel en temps reel, dans le terminal (via SSH).
-
-Affiche en meme temps :
-  - les 8 voies du MCP3008 (barres), avec le fader logique qui y est mappe
-  - les 8 entrees boutons (GPA0..7) et la LED associee
-  - les 2 encodeurs (crans, sens, poussoir)
-  - un journal de ce qui vient de bouger
-
-Touches :
-  q  quitter
-  m  assistant de mapping : tu bouges chaque fader / bouton / encodeur dans l'ordre logique,
-     il enregistre ton cablage reel dans nocta_map.json (lu par nocta.py)
-  l  mode des LEDs : suit le mapping / suit le bouton brut (GPAk -> GPBk) / chenillard / eteintes
-  r  remet les compteurs des encodeurs a zero
-
-Lancement sur le Pi : ~/nocta/venv/bin/python ~/nocta/nocta_live.py
-Le service nocta est arrete pendant l'affichage (il bloque les GPIO) puis relance a la sortie.
-"""
+"""Nocta live : tout le materiel en temps reel, dans le terminal (via SSH)."""
 import curses
 import json
 import os
@@ -81,7 +64,7 @@ def run(cmd):
     return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout.strip()
 
 
-# ------------------------------------------------------------------ materiel
+# materiel
 class Hw:
     def __init__(self):
         self.errors = []
@@ -151,7 +134,7 @@ class Hw:
             self.bus.close()
 
 
-# ------------------------------------------------------------------ boucle de lecture (thread)
+# boucle de lecture (thread)
 class Monitor:
     def __init__(self, hw, mapping):
         self.hw, self.map = hw, mapping
@@ -265,7 +248,7 @@ class Monitor:
         hw.set_leds(v)
 
 
-# ------------------------------------------------------------------ affichage curses
+# affichage curses
 def draw(scr, mon):
     hw, m = mon.hw, mon.map
     curses.curs_set(0)
@@ -377,7 +360,7 @@ def draw(scr, mon):
         time.sleep(0.04)
 
 
-# ------------------------------------------------------------------ assistant de mapping
+# assistant de mapping
 def wait_key(prompt):
     """Entree = continuer, 's' = passer. Retourne True si on continue."""
     try:
@@ -537,7 +520,7 @@ def wizard(hw, mon, preset=None):
         input("  Entree pour revenir a la vue live...")
 
 
-# ------------------------------------------------------------------ main
+# main
 def main():
     stopped = False
     if run("systemctl is-active nocta") == "active":
