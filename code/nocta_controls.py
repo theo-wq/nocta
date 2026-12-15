@@ -28,24 +28,24 @@ from smbus2 import SMBus
 from gpiozero import RotaryEncoder, Button
 
 # ---------------------------------------------------------------- MIDI map
-CH = 0  # canal 1
+CH = 0
 MIDI_MAP = {
-    "fader_cc": [20, 21, 22, 23, 24, 25],          # FX1-1, FX1-2, FX1-3, FX2-1, FX2-2, FX2-3 (niveau / depth)
-    "fx_on_note": [36, 37, 38, 39, 40, 41],        # meme ordre
-    "loop_note": [42, 43],                          # auto loop deck 1, deck 2
-    "enc": [  # gauche, droite
+    "fader_cc": [20, 21, 22, 23, 24, 25],
+    "fx_on_note": [36, 37, 38, 39, 40, 41],
+    "loop_note": [42, 43],
+    "enc": [
         {"halve": 50, "double": 51, "beats_down": 52, "beats_up": 53, "click": 54},
         {"halve": 60, "double": 61, "beats_down": 62, "beats_up": 63, "click": 64},
     ],
 }
 
 # ---------------------------------------------------------------- reglages
-FADER_DEADBAND = 6        # sur 0..1023, evite le jitter
-FADER_SMOOTH = 0.35       # filtre passe-bas (0..1, plus petit = plus lisse)
-FADER_INVERT = False      # True si les faders montent "a l'envers" (ou inverser 3,3 V / GND sur le fader)
-POLL_S = 0.002            # boucle principale 500 Hz
+FADER_DEADBAND = 6
+FADER_SMOOTH = 0.35
+FADER_INVERT = False
+POLL_S = 0.002
 DEBOUNCE_S = 0.025
-CLICK_MAX_S = 0.35        # un clic plus long ne compte pas comme clic
+CLICK_MAX_S = 0.35
 
 MCP23017_ADDR = 0x20
 IODIRA, IODIRB, GPPUA, GPIOA, OLATB = 0x00, 0x01, 0x0C, 0x12, 0x15
@@ -102,9 +102,9 @@ class ButtonsLeds:
     def __init__(self, midi):
         self.midi = midi
         self.bus = SMBus(1)
-        self.bus.write_byte_data(MCP23017_ADDR, IODIRA, 0xFF)   # A en entrees
-        self.bus.write_byte_data(MCP23017_ADDR, GPPUA, 0xFF)    # pull-up
-        self.bus.write_byte_data(MCP23017_ADDR, IODIRB, 0x00)   # B en sorties
+        self.bus.write_byte_data(MCP23017_ADDR, IODIRA, 0xFF)
+        self.bus.write_byte_data(MCP23017_ADDR, GPPUA, 0xFF)
+        self.bus.write_byte_data(MCP23017_ADDR, IODIRB, 0x00)
         self.leds = 0
         self.write_leds()
         self.state = 0xFF
@@ -132,7 +132,7 @@ class ButtonsLeds:
     def on_press(self, i):
         if i < 6:
             self.midi.note(MIDI_MAP["fx_on_note"][i])
-            self.set_led(i, not (self.leds & (1 << i)))      # la LED suit l'etat (bascule)
+            self.set_led(i, not (self.leds & (1 << i)))
         else:
             deck = i - 6
             self.midi.note(MIDI_MAP["loop_note"][deck])
@@ -173,7 +173,7 @@ def main():
     midi = Midi()
     faders = Faders(midi)
     io = ButtonsLeds(midi)
-    encs = [PushEncoder(midi, 0, 5, 6, 13), PushEncoder(midi, 1, 25, 26, 27)]  # garde les references
+    encs = [PushEncoder(midi, 0, 5, 6, 13), PushEncoder(midi, 1, 25, 26, 27)]
     print("Nocta pret : port MIDI 'Nocta'")
     try:
         while True:

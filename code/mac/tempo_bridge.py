@@ -78,10 +78,10 @@ def meta(tid):
 
 class State:
     def __init__(self):
-        self.deck = {0: None, 1: None}      # id du morceau charge
-        self.info = {}                      # id -> meta
-        self.playing = {}                   # id -> heure de debut de lecture (None = arrete)
-        self.events = []                    # (id, "play") pour caler le tempo
+        self.deck = {0: None, 1: None}
+        self.info = {}
+        self.playing = {}
+        self.events = []
 
     def feed(self, line):
         m = RE_LOAD.search(line)
@@ -116,23 +116,23 @@ class State:
         return max(live)[1] if live else None
 
 
-PITCH_RANGE = 0.08          # plage du fader de tempo dans Serato (+-8 %)
-PITCH_SIGN = 1              # 1 : fader vers soi = plus rapide
+PITCH_RANGE = 0.08
+PITCH_SIGN = 1
 
 
 class DDJ:
     """Lit la DDJ-1000SRT (CoreMIDI accepte plusieurs logiciels sur le meme controleur)."""
 
     def __init__(self):
-        self.tempo = [None, None]        # 0..16383
+        self.tempo = [None, None]
         self._msb = [None, None]
         self.vol = [16383, 16383]
         self._vmsb = [127, 127]
         self.play = [False, False]
-        self.play_t = [None, None]       # heure du dernier PLAY (sert de depart pour compter les temps)
+        self.play_t = [None, None]
         self.sync = [False, False]
         self.sync_order = []
-        self.frozen = [None, None]       # BPM garde apres SYNC off tant que le fader n'a pas bouge
+        self.frozen = [None, None]
         self.frozen_fader = [None, None]
         self.ok = False
         self.lock = threading.Lock()
@@ -251,7 +251,7 @@ def sync_master_of(ddj, d):
         return o
     order = ddj.sync_order
     if o in order and d in order and order.index(o) < order.index(d):
-        return o                 # o etait deja synchro avant : il suit... on remonte quand meme vers o
+        return o
     return None
 
 
@@ -287,7 +287,7 @@ class SeratoOCR:
     def __init__(self):
         self.bpm = [None, None]
         self.t = [0.0, 0.0]
-        self.hist = [[], []]                 # dernieres lectures : la mediane elimine une lecture fausse isolee
+        self.hist = [[], []]
         self.ok = False
         self.perm = None
         try:
@@ -323,10 +323,10 @@ class SeratoOCR:
             return None
         self.why = "ok"
         W, H = Q.CGImageGetWidth(img), Q.CGImageGetHeight(img)
-        top = int(H * 0.18)                  # zone des platines seulement (pas les numeros de mesure des waveforms)
+        top = int(H * 0.18)
         crop = Q.CGImageCreateWithImageInRect(img, Q.CGRectMake(0, 0, W, top))
         req = V.VNRecognizeTextRequest.alloc().init()
-        req.setRecognitionLevel_(1)          # rapide
+        req.setRecognitionLevel_(1)
         req.setUsesLanguageCorrection_(False)
         h = V.VNImageRequestHandler.alloc().initWithCGImage_options_(crop, self.ND.dictionary())
         h.performRequests_error_([req], None)
@@ -388,7 +388,7 @@ def parse_bpm(items):
         if m.group(2):
             val += int(m.group(2)) / 10.0
         else:
-            for t, x2, y2, w2, h2 in half:     # petite decimale a droite : ".6" ou "6"
+            for t, x2, y2, w2, h2 in half:
                 dm = re.fullmatch(r"\s*[.,]?(\d)\s*", t)
                 if dm and 0 <= x2 - (x + w) < 0.03 and abs(y2 - y) < h and h2 < h:
                     val += int(dm.group(1)) / 10.0
@@ -408,7 +408,7 @@ class Tail:
         if logs[-1] != self.path:
             self.new_session = self.path is not None
             self.path = logs[-1]
-            self.f = open(self.path, encoding="utf-8", errors="replace")   # relu depuis le debut : retrouve l'etat
+            self.f = open(self.path, encoding="utf-8", errors="replace")
         out = []
         while True:
             l = self.f.readline()
@@ -434,7 +434,7 @@ async def main():
             lines = tail.lines()
             if getattr(tail, "new_session", False):
                 tail.new_session = False
-                st.__init__()                       # Serato relance : decks vides, pas de SYNC
+                st.__init__()
                 with ddj.lock:
                     ddj.sync = [False, False]; ddj.sync_order = []; ddj.frozen = [None, None]
                     ddj.play = [False, False]
@@ -475,7 +475,7 @@ async def main():
             if ddj.sync[d]:
                 m = sync_master_of(ddj, d)
                 if m is not None:
-                    phase[d] = phase[m]          # Serato cale les temps du deck synchro sur l'autre
+                    phase[d] = phase[m]
         beat = phase[master] if master is not None else beat + dt * tempo / 60.0
         bu = (int(beat % 4), int(beat // 4) % 8 + 1)
         if bu != last_beat_ui:
@@ -489,7 +489,7 @@ async def main():
             s.sendto(osc("/nocta/link", float(tempo), float(beat), 1 if ddj.ok else 0), PI)
             if now - getattr(ddj, "_t_cv", 0) > 0.05:
                 ddj._t_cv = now
-                cv = [(ddj.vol[d] / 16383.0) ** 1.5 for d in (0, 1)]     # courbe proche de celle d'un fader de voie
+                cv = [(ddj.vol[d] / 16383.0) ** 1.5 for d in (0, 1)]
                 s.sendto(osc("/nocta/chvol", float(cv[0]), float(cv[1])), PI)
                 bd = [deck_bpm(st, ddj, d) or 0.0 for d in (0, 1)]
                 s.sendto(osc("/nocta/bpm", float(bd[0]), float(bd[1])), PI)
@@ -501,7 +501,7 @@ async def main():
                 tid = st.deck[d]
                 inf = st.info.get(tid, {}) if tid else {}
                 play = bool(tid and st.playing.get(tid))
-                live = (inf.get("bpm") if inf.get("bpm") else deck_bpm(st, ddj, d))   # BPM du morceau lui-meme (pas celui du SYNC)
+                live = (inf.get("bpm") if inf.get("bpm") else deck_bpm(st, ddj, d))
                 meta_txt = "   ".join(x for x in (("%.1f BPM" % live) if live else "", inf.get("key", ""), "\u25b6" if play else ("\u275a\u275a" if tid else "")) if x)
                 for k, v in (("d%d_track" % (d + 1), scroll("t%d" % d, inf.get("name", "--") if tid else "--", 26)),
                              ("d%d_artist" % (d + 1), scroll("a%d" % d, inf.get("artist", ""), 32)),
