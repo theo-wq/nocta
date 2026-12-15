@@ -50,7 +50,7 @@ END_ZONE = 0.015
 
 
 def fader_midi(m, i, raw):
-    """Meme calcul que nocta_controls.py : brut -> 0..127 avec calibrage."""
+    """Meme calcul que nocta.py : brut -> 0..127 avec calibrage."""
     lo = m.get("fader_min", [None] * 6)[i]
     hi = m.get("fader_max", [None] * 6)[i]
     if lo is None or hi is None or abs(hi - lo) < 100:

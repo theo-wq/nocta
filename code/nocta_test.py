@@ -30,7 +30,7 @@ import subprocess
 import sys
 import time
 
-# ------------------------------------------------------------------ cablage (identique a nocta_controls.py)
+# ------------------------------------------------------------------ cablage (identique a nocta.py)
 SPI_BUS, SPI_DEV = 0, 0
 MCP23017_ADDR = 0x20
 IODIRA, IODIRB, GPPUA, GPPUB, GPIOA, OLATB = 0x00, 0x01, 0x0C, 0x0D, 0x12, 0x15
