@@ -101,7 +101,7 @@ def osc_parse(pkt):
 
 
 class Link:
-    """Tempo et position de temps via Ableton Link (optionnel : paquet aalink)."""
+    """Tempo et temps : Ableton Link si present, sinon le pont de tempo du Mac."""
 
     def __init__(self):
         self.ok = False
@@ -119,20 +119,48 @@ class Link:
                 self._loop.run_forever()
             threading.Thread(target=run, daemon=True).start()
             time.sleep(0.5)
-        except Exception as e:  # pas de Link : le roll reste coupe
+        except Exception as e:  # pas de Link : on attend le pont du Mac
             print("Ableton Link indisponible :", e)
+        self.bridge = None
 
-    def peers(self):
+    def from_bridge(self, tempo, beat):
+        # tempo et temps envoyes par tempo_bridge.py sur le Mac
+        if tempo > 0:
+            self.bridge = (tempo, beat, time.monotonic())
+
+    def _bridge(self):
+        if self.bridge and time.monotonic() - self.bridge[2] < 2.0:
+            return self.bridge
+        return None
+
+    def _link_peers(self):
         try:
             return int(getattr(self.link, "num_peers", 0)) if self.ok else 0
         except Exception:
             return 0
 
+    def peers(self):
+        return self._link_peers() or (1 if self._bridge() else 0)
+
+    def source(self):
+        if self._link_peers():
+            return "LINK"
+        return "MAC" if self._bridge() else None
+
     def tempo(self):
-        return self.link.tempo if self.ok else None
+        if self._link_peers():
+            return self.link.tempo
+        b = self._bridge()
+        return b[0] if b else None
 
     def beat(self):
-        return self.link.beat if self.ok else None
+        if self._link_peers():
+            return self.link.beat
+        b = self._bridge()
+        if not b:
+            return None
+        tempo, beat, t = b
+        return beat + (time.monotonic() - t) * tempo / 60.0
 
 
 class Net:
@@ -431,14 +459,17 @@ class Holder:
     panel = None
 
 
-def listen(holder, loops):
-    """Retour de Serato (via le module du Mac) : etat reel des FX et des boucles."""
+def listen(holder, loops, link):
+    """Retour du Mac : etat reel des FX et des boucles, tempo du pont."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     s.bind(("0.0.0.0", LISTEN_PORT))
     while True:
         try:
             addr, args = osc_parse(s.recv(2048))
         except Exception:
+            continue
+        if addr == "/nocta/link" and len(args) >= 2:
+            link.from_bridge(float(args[0]), float(args[1]))
             continue
         if addr != "/serato/note" or len(args) < 3:
             continue
@@ -467,7 +498,7 @@ def main():
     holder = Holder()
     faders = Faders(net, roll)
     encs = [Encoder(net, loops, holder, d, e["a"], e["b"], e["sw"]) for d, e in enumerate(HW_MAP["enc"])]
-    threading.Thread(target=listen, args=(holder, loops), daemon=True).start()
+    threading.Thread(target=listen, args=(holder, loops, link), daemon=True).start()
     t_mcp = -10.0
     for d in (0, 1):
         loops.show(d)
@@ -501,7 +532,8 @@ def main():
                 t_ui = now
                 tempo = link.tempo()
                 net.ui("bpm", "%.1f" % tempo if tempo and link.peers() else "--")
-                net.ui("link", "LINK %d" % link.peers() if link.ok else "LINK OFF")
+                src = link.source()
+                net.ui("link", src or "NO SYNC")
                 for d in (0, 1):
                     loops.show(d)
             time.sleep(POLL_S)
