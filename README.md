@@ -71,7 +71,7 @@ Fasteners: M3 screws and M3 hex nuts (5.5 mm across flats, 2.4 mm thick), no hea
 
 ## Wiring
 
-![Fader wiring to the MCP3008 and the Pi](docs/cablage_faders_mcp3008.png)
+![Fader wiring to the MCP3008 and the Pi](docs/wiring_faders.svg)
 
 Supplies: 3.3 V for the faders and chips, 12 V for the button LEDs (through the ULN2803A), 5 V on its own rail. All grounds are common. Nothing but 3.3 V ever touches a Pi pin.
 
@@ -84,7 +84,7 @@ Supplies: 3.3 V for the faders and chips, 12 V for the button LEDs (through the 
 
 Faders seen from below: pin 1 = wiper (to CH0 to CH5), pin 2 = +3.3 V, pin X = ground. A fader that reads upside down is fixed in the wiring map, not with a soldering iron.
 
-> **V1 note.** In this first version everything is wired on a breadboard: it was the fastest way to test, swap and fix parts while the design was moving. V2 replaces the breadboard with custom-made PCBs, so every control plugs in with a connector and the wiring becomes clean and solid.
+> **V1 note.** In this first version everything is wired on a breadboard: it was the fastest way to test, swap and fix parts while the design was moving. V2 replaces the breadboard with PCBs I designed and had manufactured, so every control plugs in with a connector and the wiring becomes clean and solid.
 
 ![From breadboard wiring in V1 to custom PCBs in V2](docs/diagrams/nocta_breadboard_to_pcb.svg)
 
