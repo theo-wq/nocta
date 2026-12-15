@@ -1,0 +1,7 @@
+{
+  "fader_ch": [0, 1, 2, 3, 4, 5],
+  "fader_invert": [false, false, false, false, false, false],
+  "button_bit": [5, 4, 3, 2, 1, 0, 6, 7],
+  "led_bit": [5, 4, 3, 2, 1, 0, 6, 7],
+  "enc": [{"a": 5, "b": 6, "sw": 13}, {"a": 25, "b": 26, "sw": 27}]
+}

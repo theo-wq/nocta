@@ -37,7 +37,7 @@ The physical wiring order does not have to match the logical order: a JSON map, 
 
 | Folder | Contents |
 | --- | --- |
-| `code/` | Raspberry Pi side: controls script, systemd service, install script |
+| `code/` | Raspberry Pi side: `nocta.py` (the service), `nocta_live.py` (live monitor and wiring calibration), `nocta_test.py` (component-by-component tests), `nocta_map.json` (wiring map), install script and systemd service |
 | `code/mac/` | Mac side: Open Stage Control module, tempo bridge, launcher |
 | `hardware/impression-3d/` | Enclosure parts as STL, ready to slice |
 | `hardware/impression-3d/outils/` | Assembly jigs (screen window, aluminium bending) and the PLA test copy of the top plate |
@@ -99,6 +99,7 @@ On the Pi (Raspberry Pi OS 64-bit):
 1. `sudo raspi-config`: enable SPI and I2C, then reboot.
 2. In `code/`: `./install.sh`. It creates `~/nocta` with its venv and installs the `nocta` service, which starts at boot.
 3. Check: `i2cdetect -y 1` shows `20`, and `systemctl is-active nocta` says `active`.
+4. If a fader, button or LED is in the wrong place: `~/nocta/venv/bin/python ~/nocta/nocta_live.py`, then `m` to record the real wiring. No rewiring needed.
 
 On the Mac:
 

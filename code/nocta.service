@@ -1,12 +1,13 @@
 [Unit]
-Description=Nocta - commandes physiques vers MIDI reseau
-After=network-online.target rtpmidid.service
-Wants=rtpmidid.service
+Description=Nocta - commandes physiques vers Open Stage Control (OSC)
+After=network-online.target
+Wants=network-online.target
 
 [Service]
 User=pi
-ExecStart=/home/pi/nocta/venv/bin/python /home/pi/nocta/nocta_controls.py
-ExecStartPost=/bin/sh -c 'sleep 2; aconnect "Nocta" "rtpmidid:Network" || true'
+SupplementaryGroups=gpio spi i2c
+WorkingDirectory=/home/pi/nocta
+ExecStart=/home/pi/nocta/venv/bin/python /home/pi/nocta/nocta.py
 Restart=always
 RestartSec=2
 
